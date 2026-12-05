@@ -1,0 +1,74 @@
+name: Android debug APK
+
+# Builds the Paytrume Android debug APK on GitHub's machines and publishes
+# it on the rolling "paytrume-debug-apk" release for easy download/testing.
+#
+# Manual runs: repo Actions tab -> "Android debug APK" -> Run workflow.
+# Automatic runs: pushes to main that touch the app config, sources, or
+# this workflow.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app.json'
+      - 'eas.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/**'
+      - 'assets/**'
+      - 'App.tsx'
+      - '.github/workflows/android-build.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build app-debug.apk
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up the Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The android/ project is generated, not committed. Prebuild applies
+      # every config plugin in app.json (including Stripe Terminal) and
+      # writes the native project. No Stripe keys are needed at build time:
+      # Tap to Pay stays dormant until the app is configured at runtime.
+      - name: Generate the Android project (Expo prebuild)
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build the debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Publish the APK to the rolling release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: paytrume-debug-apk
+          name: Paytrume Android debug APK
+          body: |
+            Latest Paytrume Android debug build from the main branch.
+            Download app-debug.apk below and install it on the test phone
+            (Samsung Auto Blocker may need to allow the install).
+          prerelease: true
+          files: android/app/build/outputs/apk/debug/app-debug.apk
