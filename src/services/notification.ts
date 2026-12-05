@@ -38,7 +38,7 @@ export async function registerForPushNotifications() {
   console.log(projectId, 'PROJECT ID');
 
   const token = await Notifications.getExpoPushTokenAsync({
-    projectId: 'ae4a8bbe-f7b0-48a3-88a1-75f1e6c7ea6c',
+    projectId: '30fae04a-27f6-4d3a-ae26-cd0b8f8fe02e',
   });
   console.log('Expo Push Token:', token);
 
