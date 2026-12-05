@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "paytrume_mobile",
-    "slug": "paytrume_mobile",
+    "slug": "paytrume-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/logo.png",
