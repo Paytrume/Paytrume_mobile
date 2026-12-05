@@ -11,8 +11,12 @@
       "icon": "./assets/images/logo.png",
       "bundleIdentifier": "com.anonymous.paytrume-mobile",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
-      }
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "Paytrume uses your camera to take photos for identity verification, product listings, and delivery proof.",
+        "NSPhotoLibraryUsageDescription": "Paytrume uses your photo library so you can upload photos for identity verification, product listings, and delivery proof."
+      },
+      "buildNumber": "1",
+      "supportsTablet": false
     },
     "android": {
       "adaptiveIcon": {
@@ -41,6 +45,23 @@
         }
       ],
       "expo-font",
+      [
+        "@stripe/stripe-terminal-react-native",
+        {
+          "tapToPayCheck": true,
+          "locationWhenInUsePermission": "Paytrume uses your location to accept in-person Tap to Pay payments securely.",
+          "bluetoothPeripheralPermission": "Paytrume uses Bluetooth to connect to card readers for in-person payments.",
+          "bluetoothAlwaysUsagePermission": "Paytrume uses Bluetooth to connect to card readers for in-person payments.",
+          "localNetworkUsagePermission": "Paytrume uses your local Wi-Fi network to connect to card readers for in-person payments."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Paytrume uses your photo library so you can upload photos for identity verification, product listings, and delivery proof.",
+          "cameraPermission": "Paytrume uses your camera to take photos for identity verification, product listings, and delivery proof."
+        }
+      ],
       "expo-secure-store",
       "expo-notifications",
       "expo-image",

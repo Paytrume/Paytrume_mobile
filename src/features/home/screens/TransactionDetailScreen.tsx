@@ -1,14 +1,16 @@
 import { Text } from '@/components/typography/Text';
+import { isTapToPayConfigured } from '@/features/tap-to-pay/tap-to-pay.config';
 import { theme } from '@/theme';
 import { Transaction } from '@/types/transaction.types';
 import * as FileSystem from 'expo-file-system/legacy';
-import { useLocalSearchParams } from 'expo-router';
-import { ArrowDownLeft, ClockArrowDown, Download } from 'lucide-react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ArrowDownLeft, ClockArrowDown, Download, Nfc } from 'lucide-react-native';
 import React from 'react';
 import { ActivityIndicator, Alert, SafeAreaView, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 export const TransactionDetailScreen: React.FC = () => {
   const params = useLocalSearchParams();
+  const router = useRouter();
 
   const transaction: Transaction = React.useMemo(() => {
     return JSON.parse(params.transaction as string);
@@ -188,6 +190,20 @@ export const TransactionDetailScreen: React.FC = () => {
             </View>
           )}
         </View>
+
+        {/* Collect in person (Tap to Pay) — seller side, only while the deal
+            is awaiting payment, and only when the feature is configured. */}
+        {transaction?.status === 'pending' && isTapToPayConfigured() && (
+          <TouchableOpacity
+            style={styles.downloadButton}
+            onPress={() => router.push({ pathname: '/tap-to-pay', params: { transaction: JSON.stringify(transaction) } })}
+          >
+            <Nfc size={20} color={theme.colors.raw.white} />
+            <Text variant='body' style={styles.downloadButtonText}>
+              Collect in person — Tap to Pay
+            </Text>
+          </TouchableOpacity>
+        )}
 
         {/* Download Receipt Button */}
         {transaction?.receipt_url && (
