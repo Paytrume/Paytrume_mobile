@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/logo.png",
-      "bundleIdentifier": "com.anonymous.paytrume-mobile",
+      "bundleIdentifier": "com.paytrume.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "Paytrume uses your camera to take photos for identity verification, product listings, and delivery proof.",
@@ -26,7 +26,7 @@
         "monochromeImage": "./assets/images/logo.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.paytrumemobile"
+      "package": "com.paytrume.app"
     },
     "web": {
       "output": "static",
