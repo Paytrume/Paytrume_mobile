@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios';
 import { api } from '@/services/api';
 import { DEFAULT_MARKETPLACE_CONFIG } from './marketplace.config';
-import type { MarketplaceConfig, MarketplaceListing, MarketplaceOrder, MarketplaceStore } from './marketplace.types';
+import type { DeliveryFeeQuote, MarketplaceConfig, MarketplaceListing, MarketplaceOrder, MarketplaceStore } from './marketplace.types';
 
 /**
  * Backend calls for the marketplace (see the backend change set:
@@ -85,6 +85,9 @@ export const createStore = async (payload: {
   city?: string;
   state?: string;
   cac_number?: string;
+  /** Optional store coordinates — lets delivery be priced by distance. */
+  latitude?: number;
+  longitude?: number;
 }): Promise<MarketplaceStore> => {
   try {
     const response = await api.post('/marketplace/stores', payload);
@@ -96,7 +99,17 @@ export const createStore = async (payload: {
 
 export const updateStore = async (
   storeId: string,
-  payload: Partial<{ store_name: string; description: string; category: MarketplaceStore['category']; cac_number: string }>,
+  payload: Partial<{
+    store_name: string;
+    description: string;
+    category: MarketplaceStore['category'];
+    cac_number: string;
+    streetAddress: string;
+    city: string;
+    state: string;
+    latitude: number;
+    longitude: number;
+  }>,
 ): Promise<MarketplaceStore> => {
   try {
     const response = await api.put(`/marketplace/stores/${storeId}`, payload);
@@ -187,9 +200,41 @@ export const deleteListing = async (listingId: string): Promise<void> => {
 export const checkoutOrder = async (payload: {
   items: { listing_id: string; quantity: number }[];
   delivery_address: string;
+  /** Optional delivery coordinates — used to price delivery by distance. */
+  delivery_latitude?: number;
+  delivery_longitude?: number;
 }): Promise<MarketplaceOrder> => {
   try {
     const response = await api.post('/marketplace/orders', payload);
+    return data<MarketplaceOrder>(response);
+  } catch (error) {
+    return rethrow(error);
+  }
+};
+
+/**
+ * Delivery-fee quote for the cart: the server's own computation (the
+ * same one checkout snapshots onto the order), so the fee shown before
+ * paying is the fee charged. Without coordinates on either end the
+ * quote is the flat fallback fee, basis 'fallback-flat'.
+ */
+export const quoteDeliveryFee = async (payload: {
+  store_id: string;
+  delivery_latitude?: number;
+  delivery_longitude?: number;
+}): Promise<DeliveryFeeQuote> => {
+  try {
+    const response = await api.post('/marketplace/orders/quote', payload);
+    return data<DeliveryFeeQuote>(response);
+  } catch (error) {
+    return rethrow(error);
+  }
+};
+
+/** Seller retry for a failed MOWA delivery booking on a ready order. */
+export const retryMowaGig = async (orderId: string): Promise<MarketplaceOrder> => {
+  try {
+    const response = await api.put(`/marketplace/orders/${orderId}/mowa-retry`);
     return data<MarketplaceOrder>(response);
   } catch (error) {
     return rethrow(error);

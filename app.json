@@ -86,7 +86,9 @@
       "router": {},
       "eas": {
         "projectId": "30fae04a-27f6-4d3a-ae26-cd0b8f8fe02e"
-      }
+      },
+      "cloudinaryCloudName": "rklwemvu",
+      "cloudinaryUploadPreset": "paytrume_uploads"
     },
     "owner": "lyptonteas-team"
   }

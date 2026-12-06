@@ -156,10 +156,17 @@ export const OrderDetailScreen: React.FC = () => {
           <View style={styles.itemRow}>
             <Text variant='small' color={theme.colors.text.secondary}>
               Delivery fee
+              {order.delivery_fee_basis === 'mowa-distance' && order.delivery_distance_km ? ` (${order.delivery_distance_km.toFixed(1)} km)` : ' (flat pilot fee)'}
             </Text>
             <Text variant='small'>{formatNaira(order.delivery_fee)}</Text>
           </View>
         )}
+        {order.mowa?.gig_id ? (
+          <Text variant='small' color={theme.colors.text.tertiary} style={styles.address}>
+            Delivery by MOWA — gig #{order.mowa.gig_id}
+            {order.mowa.status === 'picked-up' ? ' • Picked up, on its way' : order.mowa.status === 'delivered' ? ' • Delivered' : ' • Booked, waiting for the driver to collect from the store'}
+          </Text>
+        ) : null}
         <View style={styles.itemRow}>
           <Text variant='body' style={styles.totalLabel}>
             Paid into escrow

@@ -7,23 +7,63 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { theme } from '@/theme';
 import { useCartStore } from '../cart.store';
+import { quoteDeliveryFee } from '../marketplace.api';
 import { formatNaira } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
+import type { DeliveryFeeQuote } from '../marketplace.types';
 
 export const CartScreen: React.FC = () => {
   const router = useRouter();
-  const { items, storeName, setQuantity, removeItem, clear, goodsTotal } = useCartStore();
+  const { items, storeId, storeName, setQuantity, removeItem, clear, goodsTotal } = useCartStore();
   const { config, loadConfig, placeOrder, isLoading } = useMarketplaceStore();
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [addressError, setAddressError] = useState('');
+  // Optional delivery coordinates: with them (and store coordinates on
+  // the server) the delivery fee is priced by the real route distance;
+  // without them the server's flat pilot fee applies. The server is the
+  // source of truth either way — the quote below is its own computation.
+  const [deliveryLat, setDeliveryLat] = useState('');
+  const [deliveryLng, setDeliveryLng] = useState('');
+  const [quote, setQuote] = useState<DeliveryFeeQuote | null>(null);
 
   useEffect(() => {
     loadConfig();
   }, [loadConfig]);
 
+  const parsedCoords = (() => {
+    const latitude = Number(deliveryLat);
+    const longitude = Number(deliveryLng);
+    return deliveryLat.trim() && deliveryLng.trim() && Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+  })();
+
+  useEffect(() => {
+    if (!storeId || items.length === 0) {
+      setQuote(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const result = await quoteDeliveryFee({
+          store_id: storeId,
+          delivery_latitude: parsedCoords?.latitude,
+          delivery_longitude: parsedCoords?.longitude,
+        });
+        if (!cancelled) setQuote(result);
+      } catch {
+        if (!cancelled) setQuote(null);
+      }
+    }, 500);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeId, items.length, deliveryLat, deliveryLng]);
+
   const goods = goodsTotal();
   const serviceFee = items.length > 0 ? config.service_fee_naira : 0;
-  const deliveryFee = items.length > 0 ? config.delivery_fee_naira : 0;
+  const deliveryFee = items.length > 0 ? (quote ? quote.delivery_fee : config.delivery_fee_naira) : 0;
   const total = goods + serviceFee + deliveryFee;
 
   const handleCheckout = async () => {
@@ -36,6 +76,8 @@ export const CartScreen: React.FC = () => {
       const order = await placeOrder({
         items: items.map((i) => ({ listing_id: i.listing._id, quantity: i.quantity })),
         delivery_address: deliveryAddress.trim(),
+        delivery_latitude: parsedCoords?.latitude,
+        delivery_longitude: parsedCoords?.longitude,
       });
       clear();
       if (order.payment_link) {
@@ -128,6 +170,17 @@ export const CartScreen: React.FC = () => {
             error={addressError}
             touched={!!addressError}
           />
+          <Text variant='small' color={theme.colors.text.tertiary} style={styles.coordsNote}>
+            Optional: add your delivery location coordinates to price delivery by the real distance. Without them, a flat pilot delivery fee applies.
+          </Text>
+          <View style={styles.coordsRow}>
+            <View style={styles.coordsField}>
+              <Input label='Latitude' value={deliveryLat} onChangeText={setDeliveryLat} placeholder='e.g. 6.5244' keyboardType='numeric' />
+            </View>
+            <View style={styles.coordsField}>
+              <Input label='Longitude' value={deliveryLng} onChangeText={setDeliveryLng} placeholder='e.g. 3.3792' keyboardType='numeric' />
+            </View>
+          </View>
         </View>
 
         <View style={styles.totals}>
@@ -148,10 +201,17 @@ export const CartScreen: React.FC = () => {
           {deliveryFee > 0 && (
             <View style={styles.totalRow}>
               <Text variant='body' color={theme.colors.text.secondary}>
-                Delivery fee
+                Delivery fee (you pay)
               </Text>
               <Text variant='body'>{formatNaira(deliveryFee)}</Text>
             </View>
+          )}
+          {items.length > 0 && (
+            <Text variant='small' color={theme.colors.text.tertiary}>
+              {quote?.delivery_fee_basis === 'mowa-distance' && quote.distance_km
+                ? `Delivery is priced by distance (${quote.distance_km.toFixed(1)} km) — the same price as the MOWA delivery gig that will bring your order.`
+                : 'Flat pilot delivery fee. Add your delivery location above for distance-priced delivery.'}
+            </Text>
           )}
           <View style={styles.divider} />
           <View style={styles.totalRow}>
@@ -233,6 +293,17 @@ const styles = StyleSheet.create({
   },
   addressBlock: {
     marginTop: 6,
+    gap: 8,
+  },
+  coordsNote: {
+    lineHeight: 17,
+  },
+  coordsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  coordsField: {
+    flex: 1,
   },
   totals: {
     borderWidth: 1,

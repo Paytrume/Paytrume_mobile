@@ -11,6 +11,7 @@ import {
   fetchSellerOrders,
   fetchStore,
   fetchStores,
+  retryMowaGig,
   sellerOrderAction,
   type SellerOrderAction,
 } from './marketplace.api';
@@ -37,8 +38,14 @@ export interface MarketplaceState {
   loadMyOrders: () => Promise<void>;
   loadSellerOrders: () => Promise<void>;
   loadOrder: (orderId: string) => Promise<void>;
-  placeOrder: (payload: { items: { listing_id: string; quantity: number }[]; delivery_address: string }) => Promise<MarketplaceOrder>;
+  placeOrder: (payload: {
+    items: { listing_id: string; quantity: number }[];
+    delivery_address: string;
+    delivery_latitude?: number;
+    delivery_longitude?: number;
+  }) => Promise<MarketplaceOrder>;
   doSellerAction: (orderId: string, action: SellerOrderAction) => Promise<MarketplaceOrder>;
+  doRetryMowaGig: (orderId: string) => Promise<MarketplaceOrder>;
   doConfirmOrder: (orderId: string, confirmationCode: string) => Promise<MarketplaceOrder>;
   doCancelOrder: (orderId: string) => Promise<MarketplaceOrder>;
   clearError: () => void;
@@ -144,6 +151,15 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
 
   doSellerAction: async (orderId, action) => {
     const order = await sellerOrderAction(orderId, action);
+    set({
+      selectedOrder: get().selectedOrder?._id === orderId ? order : get().selectedOrder,
+      sellerOrders: get().sellerOrders.map((o) => (o._id === orderId ? order : o)),
+    });
+    return order;
+  },
+
+  doRetryMowaGig: async (orderId) => {
+    const order = await retryMowaGig(orderId);
     set({
       selectedOrder: get().selectedOrder?._id === orderId ? order : get().selectedOrder,
       sellerOrders: get().sellerOrders.map((o) => (o._id === orderId ? order : o)),

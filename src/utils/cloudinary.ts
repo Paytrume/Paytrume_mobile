@@ -1,8 +1,35 @@
 import axios from 'axios';
+import Constants from 'expo-constants';
 
-// Cloudinary configuration
-const CLOUD_NAME = 'ifezulike';
-const UPLOAD_PRESET = 'hbcyue9x';
+/**
+ * Cloudinary configuration.
+ *
+ * SECURITY (audit finding F2, 2026-12-06): uploads previously went to a
+ * hardcoded Cloudinary account belonging to the original developer
+ * (cloud name "ifezulike"). The cloud name and upload preset are now read
+ * from build configuration only:
+ *
+ *   - EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME    (or app.json extra.cloudinaryCloudName)
+ *   - EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET (or app.json extra.cloudinaryUploadPreset)
+ *
+ * There is deliberately NO default. Until Anthony's own Cloudinary account
+ * is created and these values are set for the build, uploads fail with a
+ * clear "not configured" error instead of silently sending user images —
+ * including KYC identity documents — to a third party's account.
+ */
+const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, string | undefined>;
+
+const CLOUD_NAME = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME ?? extra.cloudinaryCloudName;
+const UPLOAD_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET ?? extra.cloudinaryUploadPreset;
+
+const requireCloudinaryConfig = (): { cloudName: string; uploadPreset: string } => {
+  if (!CLOUD_NAME || !UPLOAD_PRESET) {
+    throw new Error(
+      'Image uploads are not configured: EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME and EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET must be set for this build.',
+    );
+  }
+  return { cloudName: CLOUD_NAME, uploadPreset: UPLOAD_PRESET };
+};
 
 interface CloudinaryUploadResponse {
   public_id: string;
@@ -25,6 +52,10 @@ export const uploadImageToCloudinary = async (imageUri: string, onProgress?: (pr
       throw new Error('No image URI provided');
     }
 
+    // Fail closed when the build has no Cloudinary account configured —
+    // never fall back to anyone else's account.
+    const { cloudName, uploadPreset } = requireCloudinaryConfig();
+
     console.log('🔧 Starting Cloudinary upload with URI:', imageUri);
 
     // Determine file type from URI
@@ -40,13 +71,13 @@ export const uploadImageToCloudinary = async (imageUri: string, onProgress?: (pr
       name: fileName,
     } as any);
 
-    formData.append('upload_preset', UPLOAD_PRESET);
-    formData.append('cloud_name', CLOUD_NAME);
+    formData.append('upload_preset', uploadPreset);
+    formData.append('cloud_name', cloudName);
 
     console.log('📤 FormData created, uploading to Cloudinary...');
 
     // Upload to Cloudinary
-    const response = await axios.post<CloudinaryUploadResponse>(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, formData, {
+    const response = await axios.post<CloudinaryUploadResponse>(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },

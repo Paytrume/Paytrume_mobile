@@ -17,8 +17,12 @@ import type { MarketplaceCategory, MarketplaceCategoryId, MarketplaceConfig } fr
  * - Commission: 12% of the goods price, taken from the seller's release.
  * - Auto-release after delivery: 24h food & groceries, 48h retail.
  * - Buyer service fee: OFF (₦0) at launch.
- * - Delivery fee: ₦0 flat placeholder — set on the server when the pilot
- *   delivery arrangement (MOWA or in-house rider) is priced.
+ * - Delivery fee (Anthony, 2026-12-06): the CUSTOMER pays it, shown at
+ *   checkout. The server prices it to equal the MOWA gig price for the
+ *   store → customer route (MOWA formula: base ₦1,500 + ₦320/km, demand
+ *   ×1.1, rounded to ₦100); when a route has no coordinates, a flat
+ *   fallback fee applies. The cart asks the server for a quote — these
+ *   defaults only seed the display before the quote returns.
  * - Pilot city: Lagos.
  */
 export const MARKETPLACE_CATEGORIES: MarketplaceCategory[] = [
@@ -32,7 +36,9 @@ export const DEFAULT_MARKETPLACE_CONFIG: MarketplaceConfig = {
   city: 'Lagos',
   commission_percent: 12,
   service_fee_naira: 0,
-  delivery_fee_naira: 0,
+  delivery_fee_naira: 3400,
+  delivery_pricing: { base_fee_naira: 1500, per_km_naira: 320, demand_multiplier: 1.1, fallback_fee_naira: 3400 },
+  mowa_handoff_enabled: false,
   auto_release_hours: { food: 24, groceries: 24, retail: 48 },
   seller_accept_minutes: { food: 10, groceries: 30, retail: 60 },
   categories: MARKETPLACE_CATEGORIES,

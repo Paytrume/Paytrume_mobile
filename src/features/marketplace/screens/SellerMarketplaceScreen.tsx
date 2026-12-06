@@ -21,7 +21,7 @@ const NEXT_ACTION: Partial<Record<MarketplaceOrder['status'], { action: SellerOr
 };
 
 export const SellerMarketplaceScreen: React.FC = () => {
-  const { config, sellerOrders, loadSellerOrders, doSellerAction } = useMarketplaceStore();
+  const { config, sellerOrders, loadSellerOrders, doSellerAction, doRetryMowaGig } = useMarketplaceStore();
   const [store, setStore] = useState<MarketplaceStore | null>(null);
   const [listings, setListings] = useState<MarketplaceListing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -32,6 +32,8 @@ export const SellerMarketplaceScreen: React.FC = () => {
   const [storeCategory, setStoreCategory] = useState<MarketplaceCategoryId>('food');
   const [storeDescription, setStoreDescription] = useState('');
   const [storeStreet, setStoreStreet] = useState('');
+  const [storeLat, setStoreLat] = useState('');
+  const [storeLng, setStoreLng] = useState('');
   const [storeCac, setStoreCac] = useState('');
   const [isCreatingStore, setIsCreatingStore] = useState(false);
 
@@ -75,6 +77,9 @@ export const SellerMarketplaceScreen: React.FC = () => {
     }
     setIsCreatingStore(true);
     try {
+      const latitude = Number(storeLat);
+      const longitude = Number(storeLng);
+      const hasCoords = storeLat.trim() !== '' && storeLng.trim() !== '' && Number.isFinite(latitude) && Number.isFinite(longitude);
       const created = await createStore({
         store_name: storeName.trim(),
         description: storeDescription.trim() || undefined,
@@ -83,6 +88,8 @@ export const SellerMarketplaceScreen: React.FC = () => {
         city: config.city,
         state: 'Lagos',
         cac_number: storeCac.trim() || undefined,
+        latitude: hasCoords ? latitude : undefined,
+        longitude: hasCoords ? longitude : undefined,
       });
       setStore(created);
       Alert.alert('Store submitted', 'Your store is pending approval. Once approved, you can publish listings and receive orders — every order is paid into escrow before you prepare anything.');
@@ -161,6 +168,19 @@ export const SellerMarketplaceScreen: React.FC = () => {
     }
   };
 
+  const handleRetryMowaGig = async (order: MarketplaceOrder) => {
+    try {
+      const updated = await doRetryMowaGig(order._id);
+      if (updated.mowa?.gig_id) {
+        Alert.alert('Delivery booked', `A MOWA driver can now pick up this order (gig #${updated.mowa.gig_id}). Keep the package ready at the store.`);
+      } else {
+        Alert.alert('Still booking', 'The delivery booking did not complete yet. It will keep retrying automatically — you can also try again here.');
+      }
+    } catch (error) {
+      Alert.alert('Retry failed', error instanceof Error ? error.message : 'Please try again.');
+    }
+  };
+
   if (isLoading) {
     return (
       <View style={styles.centered}>
@@ -211,6 +231,11 @@ export const SellerMarketplaceScreen: React.FC = () => {
           </View>
           <Input label='What do you sell?' value={storeDescription} onChangeText={setStoreDescription} placeholder='Short description of your store' />
           <Input label='Store address' value={storeStreet} onChangeText={setStoreStreet} placeholder={`Street, area, ${config.city}`} />
+          <Text variant='small' color={theme.colors.text.tertiary}>
+            Optional: your store's location coordinates let delivery be priced by the real distance to each buyer. Without them, a flat pilot delivery fee applies.
+          </Text>
+          <Input label='Store latitude (optional)' value={storeLat} onChangeText={setStoreLat} placeholder='e.g. 6.5244' keyboardType='numeric' />
+          <Input label='Store longitude (optional)' value={storeLng} onChangeText={setStoreLng} placeholder='e.g. 3.3792' keyboardType='numeric' />
           <Input label='CAC registration number (if any)' value={storeCac} onChangeText={setStoreCac} placeholder='RC number' />
           <Button title={isCreatingStore ? 'Submitting...' : 'Submit store for approval'} onPress={handleCreateStore} loading={isCreatingStore} disabled={isCreatingStore} />
         </View>
@@ -272,6 +297,24 @@ export const SellerMarketplaceScreen: React.FC = () => {
                       You receive {formatNaira(order.seller_amount)} on release • Buyer paid {formatNaira(order.total_amount)} into escrow
                       {order.delivery_address ? ` • Deliver to: ${order.delivery_address}` : ''}
                     </Text>
+                    {order.mowa?.status === 'created' || order.mowa?.status === 'picked-up' || order.mowa?.status === 'delivered' ? (
+                      <Text variant='small' color={theme.colors.state.success}>
+                        MOWA delivery booked (gig #{order.mowa.gig_id}) — keep the packed package ready for the driver.
+                      </Text>
+                    ) : null}
+                    {order.mowa?.status === 'pending' ? (
+                      <Text variant='small' color={theme.colors.text.tertiary}>
+                        Booking MOWA delivery…
+                      </Text>
+                    ) : null}
+                    {order.mowa?.status === 'failed' ? (
+                      <>
+                        <Text variant='small' color={theme.colors.state.error}>
+                          MOWA delivery booking failed{order.mowa.last_error ? `: ${order.mowa.last_error}` : ''}. It retries automatically — the order itself is safe and still ready.
+                        </Text>
+                        <Button title='Retry delivery booking' onPress={() => handleRetryMowaGig(order)} style={styles.orderButton} />
+                      </>
+                    ) : null}
                     {next ? <Button title={next.label} onPress={() => handleOrderAction(order)} style={styles.orderButton} /> : null}
                   </View>
                 );

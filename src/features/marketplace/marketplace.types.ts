@@ -29,6 +29,9 @@ export interface MarketplaceStore {
     streetAddress?: string;
     city?: string;
     state?: string;
+    /** Optional store coordinates — used to price delivery by distance. */
+    latitude?: number | null;
+    longitude?: number | null;
   };
   logo?: string | null;
   cac_number?: string | null;
@@ -85,7 +88,24 @@ export interface MarketplaceOrder {
   /** Goods subtotal in naira. */
   goods_total: number;
   service_fee: number;
+  /**
+   * Delivery fee in naira — paid by the customer, belongs to the
+   * delivery side (the MOWA gig). Never part of the seller's release
+   * and never commissioned.
+   */
   delivery_fee: number;
+  /** How the fee was priced: real route distance, or the flat fallback. */
+  delivery_fee_basis?: 'mowa-distance' | 'fallback-flat';
+  /** Store → customer distance in km when priced by distance. */
+  delivery_distance_km?: number | null;
+  /** MOWA delivery booking state for this order, when the handoff is on. */
+  mowa?: {
+    gig_id?: number | null;
+    gig_price_naira?: number | null;
+    status?: 'not-requested' | 'pending' | 'created' | 'failed' | 'picked-up' | 'delivered';
+    attempts?: number;
+    last_error?: string | null;
+  } | null;
   /** goods_total + service_fee + delivery_fee — the amount paid into escrow. */
   total_amount: number;
   /** Commission snapshot taken at checkout (percent of goods_total). */
@@ -117,8 +137,24 @@ export interface MarketplaceConfig {
   city: string;
   commission_percent: number;
   service_fee_naira: number;
+  /** Flat fallback delivery fee (routes without coordinates). */
   delivery_fee_naira: number;
+  /** Distance pricing mirroring the MOWA gig price (server-side truth). */
+  delivery_pricing?: {
+    base_fee_naira: number;
+    per_km_naira: number;
+    demand_multiplier: number;
+    fallback_fee_naira: number;
+  };
+  mowa_handoff_enabled?: boolean;
   auto_release_hours: Record<MarketplaceCategoryId, number>;
   seller_accept_minutes: Record<MarketplaceCategoryId, number>;
   categories: MarketplaceCategory[];
+}
+
+/** Delivery-fee quote from POST /marketplace/orders/quote. */
+export interface DeliveryFeeQuote {
+  delivery_fee: number;
+  delivery_fee_basis: 'mowa-distance' | 'fallback-flat';
+  distance_km: number | null;
 }
