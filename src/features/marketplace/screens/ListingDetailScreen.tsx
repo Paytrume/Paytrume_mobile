@@ -7,12 +7,14 @@ import { Button } from '@/components/ui/Button';
 import { theme } from '@/theme';
 import { fetchListing } from '../marketplace.api';
 import { useCartStore } from '../cart.store';
-import { categoryLabel, formatNaira } from '../marketplace.config';
+import { formatNaira, labelForCategory } from '../marketplace.config';
+import { useMarketplaceStore } from '../marketplace.store';
 import type { MarketplaceListing } from '../marketplace.types';
 
 export const ListingDetailScreen: React.FC = () => {
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string }>();
+  const config = useMarketplaceStore((s) => s.config);
   const addItem = useCartStore((s) => s.addItem);
   const replaceWithItem = useCartStore((s) => s.replaceWithItem);
   const [listing, setListing] = useState<MarketplaceListing | null>(null);
@@ -100,7 +102,7 @@ export const ListingDetailScreen: React.FC = () => {
           </TouchableOpacity>
         ) : null}
         <Text variant='small' color={theme.colors.text.tertiary}>
-          {categoryLabel(listing.category)}
+          {labelForCategory(config, listing.category)}
           {listing.prep_time_minutes ? ` • Ready in about ${listing.prep_time_minutes} min` : ''}
         </Text>
         {listing.description ? (

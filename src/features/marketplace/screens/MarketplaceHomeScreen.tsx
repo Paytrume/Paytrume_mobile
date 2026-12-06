@@ -7,7 +7,7 @@ import { theme } from '@/theme';
 import { useCartStore } from '../cart.store';
 import { ListingCard } from '../components/ListingCard';
 import { StoreCard } from '../components/StoreCard';
-import { MARKETPLACE_CATEGORIES } from '../marketplace.config';
+import { enabledCategories, labelForCategory } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
 import type { MarketplaceCategoryId, MarketplaceListing, MarketplaceStore } from '../marketplace.types';
 
@@ -90,7 +90,7 @@ export const MarketplaceHomeScreen: React.FC = () => {
             All
           </Text>
         </TouchableOpacity>
-        {MARKETPLACE_CATEGORIES.map((c) => (
+        {enabledCategories(config).map((c) => (
           <TouchableOpacity key={c.id} style={[styles.chip, category === c.id && styles.chipActive]} onPress={() => setCategory(category === c.id ? null : c.id)}>
             <Text variant='small' color={category === c.id ? '#fff' : theme.colors.text.primary} style={styles.chipText}>
               {c.label}
@@ -128,7 +128,7 @@ export const MarketplaceHomeScreen: React.FC = () => {
                 </View>
               )}
               <Text variant='h3' style={styles.sectionTitle}>
-                {category ? MARKETPLACE_CATEGORIES.find((c) => c.id === category)?.label : 'All items'}
+                {category ? labelForCategory(config, category) : 'All items'}
               </Text>
             </View>
           }

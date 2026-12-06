@@ -92,7 +92,7 @@ export const OrderDetailScreen: React.FC = () => {
   };
 
   const handleCancel = () => {
-    Alert.alert('Cancel this order?', 'The store has not accepted yet, so your payment will be refunded in full from the escrow hold.', [
+    Alert.alert('Cancel this order?', `The store has not accepted yet, so your refund covers the items and delivery, paid back from the escrow hold.${(order.paystack_fee_naira ?? 0) > 0 ? ' The Paystack processing fee is not refundable.' : ''}`, [
       { text: 'Keep order', style: 'cancel' },
       {
         text: 'Cancel order',
@@ -161,6 +161,14 @@ export const OrderDetailScreen: React.FC = () => {
             <Text variant='small'>{formatNaira(order.delivery_fee)}</Text>
           </View>
         )}
+        {(order.paystack_fee_naira ?? 0) > 0 && (
+          <View style={styles.itemRow}>
+            <Text variant='small' color={theme.colors.text.secondary}>
+              Paystack processing fee
+            </Text>
+            <Text variant='small'>{formatNaira(order.paystack_fee_naira ?? 0)}</Text>
+          </View>
+        )}
         {order.mowa?.gig_id ? (
           <Text variant='small' color={theme.colors.text.tertiary} style={styles.address}>
             Delivery by MOWA — gig #{order.mowa.gig_id}
@@ -175,6 +183,14 @@ export const OrderDetailScreen: React.FC = () => {
             {formatNaira(order.total_amount)}
           </Text>
         </View>
+        {(order.paystack_fee_naira ?? 0) > 0 && (
+          <View style={styles.itemRow}>
+            <Text variant='small' color={theme.colors.text.secondary}>
+              Total you paid (escrow + processing fee)
+            </Text>
+            <Text variant='small'>{formatNaira(order.total_amount + (order.paystack_fee_naira ?? 0))}</Text>
+          </View>
+        )}
         {order.delivery_address ? (
           <Text variant='small' color={theme.colors.text.tertiary} style={styles.address}>
             Deliver to: {order.delivery_address}

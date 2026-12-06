@@ -222,6 +222,8 @@ export const quoteDeliveryFee = async (payload: {
   store_id: string;
   delivery_latitude?: number;
   delivery_longitude?: number;
+  /** Cart goods total — lets the server quote the buyer-carried Paystack fee too. */
+  goods_total?: number;
 }): Promise<DeliveryFeeQuote> => {
   try {
     const response = await api.post('/marketplace/orders/quote', payload);

@@ -4,14 +4,14 @@ import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
 import { theme } from '@/theme';
 import { ListingCard } from '../components/ListingCard';
-import { categoryLabel } from '../marketplace.config';
+import { labelForCategory } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
 import type { MarketplaceListing } from '../marketplace.types';
 
 export const StoreScreen: React.FC = () => {
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string }>();
-  const { selectedStore, storeListings, isLoading, loadStore } = useMarketplaceStore();
+  const { config, selectedStore, storeListings, isLoading, loadStore } = useMarketplaceStore();
 
   useEffect(() => {
     if (params.id) {
@@ -52,7 +52,7 @@ export const StoreScreen: React.FC = () => {
         <View style={styles.header}>
           <Text variant='h2'>{selectedStore.store_name}</Text>
           <Text variant='small' color={theme.colors.primary} style={styles.category}>
-            {categoryLabel(selectedStore.category)}
+            {labelForCategory(config, selectedStore.category)}
             {area ? ` • ${area}` : ''}
           </Text>
           {selectedStore.description ? (

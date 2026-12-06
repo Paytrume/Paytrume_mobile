@@ -76,7 +76,8 @@
             "kotlinVersion": "2.2.20"
           }
         }
-      ]
+      ],
+      "./plugins/with-kotlin-version.js"
     ],
     "experiments": {
       "typedRoutes": true,

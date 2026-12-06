@@ -3,7 +3,8 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { Text } from '@/components/typography/Text';
 import { theme } from '@/theme';
-import { categoryLabel } from '../marketplace.config';
+import { labelForCategory } from '../marketplace.config';
+import { useMarketplaceStore } from '../marketplace.store';
 import type { MarketplaceStore } from '../marketplace.types';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export const StoreCard: React.FC<Props> = ({ store, onPress }) => {
+  const config = useMarketplaceStore((s) => s.config);
   const area = [store.address?.streetAddress, store.address?.city].filter(Boolean).join(', ');
   return (
     <TouchableOpacity style={styles.card} onPress={() => onPress(store)} activeOpacity={0.8}>
@@ -25,7 +27,7 @@ export const StoreCard: React.FC<Props> = ({ store, onPress }) => {
           {store.store_name}
         </Text>
         <Text variant='small' color={theme.colors.text.tertiary} numberOfLines={1}>
-          {categoryLabel(store.category)}
+          {labelForCategory(config, store.category)}
           {area ? ` • ${area}` : ''}
         </Text>
       </View>

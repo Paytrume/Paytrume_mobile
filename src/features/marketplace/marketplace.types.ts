@@ -9,12 +9,41 @@
  * change set: marketplace-backend-changeset.
  */
 
-export type MarketplaceCategoryId = 'food' | 'groceries' | 'retail';
+/**
+ * A category id is a leaf id from the server catalogue
+ * (GET /marketplace/config → category_tree). It is deliberately a
+ * plain string, not a closed union: the catalogue is server data, and
+ * new branches must not need an app release. The launch-enabled
+ * leaves are the pilot categories 'food' | 'groceries' | 'retail'.
+ */
+export type MarketplaceCategoryId = string;
 
 export interface MarketplaceCategory {
   id: MarketplaceCategoryId;
   label: string;
   blurb: string;
+}
+
+export type CategoryKind = 'goods' | 'service' | 'both';
+
+/** A selectable category type (leaf) in the catalogue tree. */
+export interface MarketplaceCategoryTypeNode {
+  id: string;
+  label: string;
+  blurb: string;
+  kind: CategoryKind;
+  /** Only enabled leaves are selectable for new stores/listings. */
+  enabled: boolean;
+}
+
+/** A top-level industry branch in the catalogue tree. */
+export interface MarketplaceIndustryNode {
+  id: string;
+  label: string;
+  blurb: string;
+  kind: CategoryKind;
+  enabled: boolean;
+  types: MarketplaceCategoryTypeNode[];
 }
 
 export type StoreStatus = 'pending' | 'approved' | 'suspended';
@@ -106,8 +135,15 @@ export interface MarketplaceOrder {
     attempts?: number;
     last_error?: string | null;
   } | null;
-  /** goods_total + service_fee + delivery_fee — the amount paid into escrow. */
+  /** goods_total + service_fee + delivery_fee — the escrow hold. The Paystack fee is NOT in here. */
   total_amount: number;
+  /**
+   * Paystack transaction fee carried by the buyer (Anthony, 2026-12-06),
+   * snapshotted by the server at checkout. Charged ON TOP of the hold:
+   * the buyer actually pays total_amount + paystack_fee_naira. Never
+   * part of the escrow, never commissioned, never the seller's money.
+   */
+  paystack_fee_naira?: number;
   /** Commission snapshot taken at checkout (percent of goods_total). */
   commission_percent: number;
   commission_amount: number;
@@ -146,10 +182,21 @@ export interface MarketplaceConfig {
     demand_multiplier: number;
     fallback_fee_naira: number;
   };
+  /** Paystack fee passing — the buyer carries Paystack's transaction fee (server-side truth). */
+  paystack_fee?: {
+    passing_enabled: boolean;
+    percent: number;
+    flat_naira: number;
+    cap_naira: number;
+  };
   mowa_handoff_enabled?: boolean;
-  auto_release_hours: Record<MarketplaceCategoryId, number>;
-  seller_accept_minutes: Record<MarketplaceCategoryId, number>;
+  /** Keyed by behaviour-profile (pilot) category id — see backend config. */
+  auto_release_hours: Record<string, number>;
+  seller_accept_minutes: Record<string, number>;
+  /** Flat list of launch-enabled categories (legacy field). */
   categories: MarketplaceCategory[];
+  /** The full catalogue tree (industries → types) from the server. */
+  category_tree?: MarketplaceIndustryNode[];
 }
 
 /** Delivery-fee quote from POST /marketplace/orders/quote. */
@@ -157,4 +204,6 @@ export interface DeliveryFeeQuote {
   delivery_fee: number;
   delivery_fee_basis: 'mowa-distance' | 'fallback-flat';
   distance_km: number | null;
+  /** Server-quoted buyer-carried Paystack fee, when the cart goods total was sent. */
+  paystack_fee_naira?: number | null;
 }

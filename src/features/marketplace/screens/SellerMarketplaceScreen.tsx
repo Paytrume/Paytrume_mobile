@@ -7,9 +7,9 @@ import { Input } from '@/components/ui/Input';
 import { theme } from '@/theme';
 import { createListing, createStore, deleteListing, fetchMyListings, fetchMyStore, updateListing } from '../marketplace.api';
 import { OrderStatusBadge } from '../components/OrderStatusBadge';
-import { MARKETPLACE_CATEGORIES, categoryLabel, formatNaira } from '../marketplace.config';
+import { formatNaira, labelForCategory, selectableIndustries } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
-import type { MarketplaceCategoryId, MarketplaceListing, MarketplaceOrder, MarketplaceStore } from '../marketplace.types';
+import type { MarketplaceCategoryId, MarketplaceConfig, MarketplaceListing, MarketplaceOrder, MarketplaceStore } from '../marketplace.types';
 import type { SellerOrderAction } from '../marketplace.api';
 
 const NEXT_ACTION: Partial<Record<MarketplaceOrder['status'], { action: SellerOrderAction; label: string }>> = {
@@ -20,8 +20,63 @@ const NEXT_ACTION: Partial<Record<MarketplaceOrder['status'], { action: SellerOr
   'picked-up': { action: 'delivered', label: 'Mark delivered' },
 };
 
+/**
+ * Two-step category picker driven by the server catalogue tree
+ * (config.category_tree): pick an industry, then one of its
+ * launch-enabled types. Disabled branches never appear — the server
+ * only sends them as catalogue information, and it rejects them on
+ * write as well.
+ */
+const CategoryPicker: React.FC<{
+  config: MarketplaceConfig;
+  value: MarketplaceCategoryId;
+  onChange: (id: MarketplaceCategoryId) => void;
+}> = ({ config, value, onChange }) => {
+  const industries = selectableIndustries(config);
+  const [industryId, setIndustryId] = useState<string | undefined>(
+    () => industries.find((i) => i.types.some((t) => t.id === value))?.id ?? industries[0]?.id,
+  );
+  const activeIndustry = industries.find((i) => i.id === industryId) ?? industries[0];
+  if (!activeIndustry) return null;
+  return (
+    <>
+      <Text variant='small' color={theme.colors.text.tertiary} style={styles.fieldLabel}>
+        Industry
+      </Text>
+      <View style={styles.chipsRow}>
+        {industries.map((industry) => (
+          <TouchableOpacity
+            key={industry.id}
+            style={[styles.chip, activeIndustry.id === industry.id && styles.chipActive]}
+            onPress={() => {
+              setIndustryId(industry.id);
+              if (!industry.types.some((t) => t.id === value)) onChange(industry.types[0].id);
+            }}
+          >
+            <Text variant='small' color={activeIndustry.id === industry.id ? '#fff' : theme.colors.text.primary} style={styles.chipText}>
+              {industry.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      <Text variant='small' color={theme.colors.text.tertiary} style={styles.fieldLabel}>
+        Category type
+      </Text>
+      <View style={styles.chipsRow}>
+        {activeIndustry.types.map((type) => (
+          <TouchableOpacity key={type.id} style={[styles.chip, value === type.id && styles.chipActive]} onPress={() => onChange(type.id)}>
+            <Text variant='small' color={value === type.id ? '#fff' : theme.colors.text.primary} style={styles.chipText}>
+              {type.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </>
+  );
+};
+
 export const SellerMarketplaceScreen: React.FC = () => {
-  const { config, sellerOrders, loadSellerOrders, doSellerAction, doRetryMowaGig } = useMarketplaceStore();
+  const { config, sellerOrders, loadConfig, loadSellerOrders, doSellerAction, doRetryMowaGig } = useMarketplaceStore();
   const [store, setStore] = useState<MarketplaceStore | null>(null);
   const [listings, setListings] = useState<MarketplaceListing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -47,6 +102,7 @@ export const SellerMarketplaceScreen: React.FC = () => {
   const [isCreatingListing, setIsCreatingListing] = useState(false);
 
   const refresh = useCallback(async () => {
+    loadConfig();
     try {
       const [myStore, myListings] = await Promise.all([fetchMyStore(), fetchMyListings()]);
       setStore(myStore);
@@ -62,7 +118,7 @@ export const SellerMarketplaceScreen: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [loadSellerOrders]);
+  }, [loadSellerOrders, loadConfig]);
 
   useFocusEffect(
     useCallback(() => {
@@ -217,18 +273,7 @@ export const SellerMarketplaceScreen: React.FC = () => {
             List your items on the Paytrume marketplace. You never prepare an order on a promise — you are only notified after the buyer has paid into escrow.
           </Text>
           <Input label='Store name' value={storeName} onChangeText={setStoreName} placeholder='e.g. Mama Nkechi Kitchen' />
-          <Text variant='small' color={theme.colors.text.tertiary} style={styles.fieldLabel}>
-            Category
-          </Text>
-          <View style={styles.chipsRow}>
-            {MARKETPLACE_CATEGORIES.map((c) => (
-              <TouchableOpacity key={c.id} style={[styles.chip, storeCategory === c.id && styles.chipActive]} onPress={() => setStoreCategory(c.id)}>
-                <Text variant='small' color={storeCategory === c.id ? '#fff' : theme.colors.text.primary} style={styles.chipText}>
-                  {c.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <CategoryPicker config={config} value={storeCategory} onChange={setStoreCategory} />
           <Input label='What do you sell?' value={storeDescription} onChangeText={setStoreDescription} placeholder='Short description of your store' />
           <Input label='Store address' value={storeStreet} onChangeText={setStoreStreet} placeholder={`Street, area, ${config.city}`} />
           <Text variant='small' color={theme.colors.text.tertiary}>
@@ -251,7 +296,7 @@ export const SellerMarketplaceScreen: React.FC = () => {
               </Text>
             </View>
             <Text variant='small' color={theme.colors.text.tertiary}>
-              {categoryLabel(store.category)} • Commission {config.commission_percent}% is taken from your release, never added to the buyer's price.
+              {labelForCategory(config, store.category)} • Commission {config.commission_percent}% is taken from your release, never added to the buyer's price.
             </Text>
             {store.status !== 'approved' && (
               <Text variant='small' color={theme.colors.text.secondary} style={styles.bodyText}>
@@ -333,7 +378,7 @@ export const SellerMarketplaceScreen: React.FC = () => {
                     {listing.name}
                   </Text>
                   <Text variant='small' color={theme.colors.text.tertiary}>
-                    {formatNaira(listing.price)} • {categoryLabel(listing.category)}
+                    {formatNaira(listing.price)} • {labelForCategory(config, listing.category)}
                   </Text>
                 </View>
                 <Switch value={listing.available} onValueChange={() => handleToggleListing(listing)} trackColor={{ true: theme.colors.primary }} />
@@ -351,18 +396,7 @@ export const SellerMarketplaceScreen: React.FC = () => {
             </Text>
             <Input label='Item name' value={itemName} onChangeText={setItemName} placeholder='e.g. Jollof rice with chicken' />
             <Input label='Price (₦)' value={itemPrice} onChangeText={setItemPrice} placeholder='e.g. 4500' keyboardType='numeric' />
-            <Text variant='small' color={theme.colors.text.tertiary} style={styles.fieldLabel}>
-              Category
-            </Text>
-            <View style={styles.chipsRow}>
-              {MARKETPLACE_CATEGORIES.map((c) => (
-                <TouchableOpacity key={c.id} style={[styles.chip, itemCategory === c.id && styles.chipActive]} onPress={() => setItemCategory(c.id)}>
-                  <Text variant='small' color={itemCategory === c.id ? '#fff' : theme.colors.text.primary} style={styles.chipText}>
-                    {c.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+            <CategoryPicker config={config} value={itemCategory} onChange={setItemCategory} />
             <Input label='Preparation time (minutes)' value={itemPrep} onChangeText={setItemPrep} placeholder='e.g. 30' keyboardType='numeric' />
             <Input label='Photo URL' value={itemImage} onChangeText={setItemImage} placeholder='https://...' autoCapitalize='none' />
             <Input label='Description' value={itemDescription} onChangeText={setItemDescription} placeholder='What is in it, portion size, etc.' />

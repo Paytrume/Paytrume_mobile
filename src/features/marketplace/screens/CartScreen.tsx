@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { theme } from '@/theme';
 import { useCartStore } from '../cart.store';
 import { quoteDeliveryFee } from '../marketplace.api';
-import { formatNaira } from '../marketplace.config';
+import { estimatePaystackFeeNaira, formatNaira } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
 import type { DeliveryFeeQuote } from '../marketplace.types';
 
@@ -48,6 +48,7 @@ export const CartScreen: React.FC = () => {
           store_id: storeId,
           delivery_latitude: parsedCoords?.latitude,
           delivery_longitude: parsedCoords?.longitude,
+          goods_total: goodsTotal(),
         });
         if (!cancelled) setQuote(result);
       } catch {
@@ -59,12 +60,17 @@ export const CartScreen: React.FC = () => {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeId, items.length, deliveryLat, deliveryLng]);
+  }, [storeId, items, deliveryLat, deliveryLng]);
 
   const goods = goodsTotal();
   const serviceFee = items.length > 0 ? config.service_fee_naira : 0;
   const deliveryFee = items.length > 0 ? (quote ? quote.delivery_fee : config.delivery_fee_naira) : 0;
-  const total = goods + serviceFee + deliveryFee;
+  // Paystack processing fee — carried by the buyer (Anthony, 2026-12-06),
+  // charged ON TOP of the escrow total. The server's quote value wins;
+  // the local estimate (same formula) only fills the gap before it lands.
+  const escrowTotal = goods + serviceFee + deliveryFee;
+  const paystackFee = items.length > 0 ? (quote?.paystack_fee_naira ?? estimatePaystackFeeNaira(config, escrowTotal)) : 0;
+  const total = escrowTotal + paystackFee;
 
   const handleCheckout = async () => {
     if (!deliveryAddress.trim()) {
@@ -81,7 +87,8 @@ export const CartScreen: React.FC = () => {
       });
       clear();
       if (order.payment_link) {
-        Alert.alert('Pay into escrow', `Pay ${formatNaira(order.total_amount)} into the Paytrume escrow hold. The store is only notified after your payment is confirmed, and is only paid after you confirm delivery.`, [
+        const amountToPay = order.total_amount + (order.paystack_fee_naira ?? 0);
+        Alert.alert('Pay into escrow', `Pay ${formatNaira(amountToPay)}${order.paystack_fee_naira ? ` — ${formatNaira(order.total_amount)} goes into the Paytrume escrow hold and ${formatNaira(order.paystack_fee_naira)} is the Paystack processing fee` : ''}. The store is only notified after your payment is confirmed, and is only paid after you confirm delivery.`, [
           {
             text: 'Pay now',
             onPress: async () => {
@@ -206,6 +213,14 @@ export const CartScreen: React.FC = () => {
               <Text variant='body'>{formatNaira(deliveryFee)}</Text>
             </View>
           )}
+          {paystackFee > 0 && (
+            <View style={styles.totalRow}>
+              <Text variant='body' color={theme.colors.text.secondary}>
+                Paystack processing fee
+              </Text>
+              <Text variant='body'>{formatNaira(paystackFee)}</Text>
+            </View>
+          )}
           {items.length > 0 && (
             <Text variant='small' color={theme.colors.text.tertiary}>
               {quote?.delivery_fee_basis === 'mowa-distance' && quote.distance_km
@@ -216,20 +231,20 @@ export const CartScreen: React.FC = () => {
           <View style={styles.divider} />
           <View style={styles.totalRow}>
             <Text variant='body' style={styles.totalLabel}>
-              Total to escrow
+              Total to pay
             </Text>
             <Text variant='body' color={theme.colors.primary} style={styles.totalValue}>
               {formatNaira(total)}
             </Text>
           </View>
           <Text variant='small' color={theme.colors.text.tertiary} style={styles.feeNote}>
-            No hidden charges after this. The store pays a {config.commission_percent}% commission out of its own release — it does not change what you pay.
+            {formatNaira(escrowTotal)} of this goes into the escrow hold{paystackFee > 0 ? `; the ${formatNaira(paystackFee)} Paystack processing fee is charged on top and does not enter the hold` : ''}. No hidden charges after this. The store pays a {config.commission_percent}% commission out of its own release — it does not change what you pay.{paystackFee > 0 ? ' If this order is cancelled, your refund covers the items and delivery — the Paystack processing fee is not refundable.' : ''}
           </Text>
         </View>
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button title={isLoading ? 'Creating order...' : `Pay ${formatNaira(total)} into escrow`} onPress={handleCheckout} loading={isLoading} disabled={isLoading} />
+        <Button title={isLoading ? 'Creating order...' : `Pay ${formatNaira(total)}`} onPress={handleCheckout} loading={isLoading} disabled={isLoading} />
       </View>
     </View>
   );
