@@ -57,7 +57,7 @@ jobs:
 
       - name: Build the debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleRelease
 
       - name: Publish the APK to the rolling release
         uses: softprops/action-gh-release@v2
@@ -69,4 +69,4 @@ jobs:
             Download app-debug.apk below and install it on the test phone
             (Samsung Auto Blocker may need to allow the install).
           prerelease: true
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: android/app/build/outputs/apk/release/app-release.apk
