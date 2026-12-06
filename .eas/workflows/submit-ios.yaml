@@ -1,15 +1,17 @@
 name: EAS Submit — iOS
-
 on:
   workflow_dispatch:
     inputs:
       build_id:
         type: string
         required: true
-
 jobs:
   submit:
     name: Submit app to TestFlight
     type: submit
     params:
       build_id: ${{ inputs.build_id }}
+    env:
+      ASC_API_KEY: ${{ env.ASC_API_KEY }}
+      ASC_API_KEY_ID: ${{ env.ASC_API_KEY_ID }}
+      ASC_API_ISSUER_ID: ${{ env.ASC_API_ISSUER_ID }}
