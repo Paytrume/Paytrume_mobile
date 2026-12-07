@@ -316,9 +316,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    borderWidth: 1,
     borderRadius: 8,
-    borderColor: theme.colors.border.light,
   },
   menuIcon: {
     width: 40,
