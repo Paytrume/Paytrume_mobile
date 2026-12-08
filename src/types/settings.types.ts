@@ -10,15 +10,10 @@ export interface ActivityLog {
 
 export interface SettingsState {
   activityLogs: ActivityLog[];
-  twoFAData: {
-    secret: string;
-    otpauth_url: string;
-  } | null;
   isLoading: boolean;
   error: string | null;
 
   // Actions
-  request2FA: () => Promise<any>;
   getActivityLogs: () => Promise<void>;
   clearError: () => void;
   resetSettings: () => void;

@@ -8,7 +8,7 @@ import {
   getSellerBalanceAPI,
   getSellerLedgerAPI,
   requestPayoutAPI,
-  request2FAAAPI,
+  requestPayoutCodeAPI,
 } from '../services/api';
 import { PayoutState, Bank, PayoutDestination, AccountResolution, SellerBalance, LedgerEntry } from '../types/payout.types';
 
@@ -150,7 +150,9 @@ export const usePayoutStore = create<PayoutState>((set, get) => ({
         await get().getSellerBalance(); // Refresh balance
         set({ isLoading: false });
       } else {
-        set({ error: response.message || 'Failed to request payout', isLoading: false });
+        const errorMessage = response.message || 'Failed to request payout';
+        set({ error: errorMessage, isLoading: false });
+        throw new Error(errorMessage);
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to request payout';
@@ -159,17 +161,21 @@ export const usePayoutStore = create<PayoutState>((set, get) => ({
     }
   },
 
-  request2FA: async () => {
+  requestPayoutCode: async (payload) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await request2FAAAPI();
-      return response.data;
+      const response = await requestPayoutCodeAPI(payload);
+      if (!response.success) {
+        const errorMessage = response.message || 'Failed to send payout confirmation code';
+        set({ error: errorMessage, isLoading: false });
+        throw new Error(errorMessage);
+      }
+      set({ isLoading: false });
+      return response;
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to setup 2FA';
+      const errorMessage = error instanceof Error ? error.message : 'Failed to send payout confirmation code';
       set({ error: errorMessage, isLoading: false });
       throw error;
-    } finally {
-      set({ isLoading: false });
     }
   },
 

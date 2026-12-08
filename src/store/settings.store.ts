@@ -1,30 +1,11 @@
 import { create } from 'zustand';
-import { request2FAAAPI, getActivityLogsAPI } from '../services/api';
+import { getActivityLogsAPI } from '../services/api';
 import { SettingsState, ActivityLog } from '../types/settings.types';
 
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   activityLogs: [],
-  twoFAData: null,
   isLoading: false,
   error: null,
-
-  request2FA: async () => {
-    set({ isLoading: true, error: null });
-    try {
-      const response = await request2FAAAPI();
-      if (response.success && response.data) {
-        set({ twoFAData: response.data, isLoading: false });
-        return response.data;
-      } else {
-        set({ error: response.message || 'Failed to setup 2FA', isLoading: false });
-        return null;
-      }
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Failed to setup 2FA';
-      set({ error: errorMessage, isLoading: false });
-      throw error;
-    }
-  },
 
   getActivityLogs: async () => {
     set({ isLoading: true, error: null });
@@ -49,7 +30,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   resetSettings: () => {
     set({
       activityLogs: [],
-      twoFAData: null,
       isLoading: false,
       error: null,
     });

@@ -377,7 +377,10 @@ export const getSellerLedgerAPI = async (optionKey?: string, optionValue?: strin
 };
 
 // Request Payout
-export const requestPayoutAPI = async (payload: { amount: number; destination_id: string }) => {
+// Confirmed server-side (audit F6): either `otp` — the one-time code from
+// requestPayoutCodeAPI below — or the account `password`. The old
+// client-supplied TOTP `secret` is no longer accepted by the server.
+export const requestPayoutAPI = async (payload: { amount: number; dest_id: string; otp?: string; password?: string }) => {
   try {
     const response = await api.post('/misc/seller/balance/payout', payload, {
       headers: { 'Content-Type': 'application/json' },
@@ -388,10 +391,15 @@ export const requestPayoutAPI = async (payload: { amount: number; destination_id
   }
 };
 
-// Request 2FA Setup
-export const request2FAAAPI = async () => {
+// Request Payout Confirmation Code
+// The server generates a one-time code, binds it to this amount +
+// destination, and emails it to the account address. The code never
+// appears in the API response (data: null).
+export const requestPayoutCodeAPI = async (payload: { amount: number; dest_id: string }) => {
   try {
-    const response = await api.get('/misc/seller/setUp2FA');
+    const response = await api.post('/misc/seller/balance/payout/request-code', payload, {
+      headers: { 'Content-Type': 'application/json' },
+    });
     return response.data;
   } catch (error) {
     throw error;

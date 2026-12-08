@@ -40,6 +40,13 @@ export interface LedgerEntry {
   [key: string]: any;
 }
 
+export interface PayoutRequestPayload {
+  amount: number;
+  dest_id: string;
+  otp?: string;
+  password?: string;
+}
+
 export interface PayoutState {
   nigerianBanks: Bank[];
   payoutDestinations: PayoutDestination[];
@@ -57,8 +64,8 @@ export interface PayoutState {
   resolveAccount: (bankCode: string, accountNumber: string) => Promise<void>;
   getSellerBalance: () => Promise<void>;
   getSellerLedger: (optionKey?: string, optionValue?: string) => Promise<void>;
-  requestPayout: (payload: any) => Promise<void>;
-  request2FA: () => Promise<any>;
+  requestPayout: (payload: PayoutRequestPayload) => Promise<void>;
+  requestPayoutCode: (payload: { amount: number; dest_id: string }) => Promise<any>;
   clearError: () => void;
   resetPayout: () => void;
 }

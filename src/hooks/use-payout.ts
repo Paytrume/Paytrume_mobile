@@ -17,7 +17,7 @@ export const usePayout = () => {
     getSellerBalance,
     getSellerLedger,
     requestPayout,
-    request2FA,
+    requestPayoutCode,
     clearError,
     resetPayout,
   } = usePayoutStore();
@@ -38,7 +38,7 @@ export const usePayout = () => {
     getSellerBalance,
     getSellerLedger,
     requestPayout,
-    request2FA,
+    requestPayoutCode,
     clearError,
     resetPayout,
   };
