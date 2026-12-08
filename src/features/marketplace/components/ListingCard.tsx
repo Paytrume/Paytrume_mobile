@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
 import { theme } from '@/theme';
-import { formatNaira } from '../marketplace.config';
+import { priceLabelForListing } from '../marketplace.config';
 import type { MarketplaceListing } from '../marketplace.types';
 
 interface Props {
@@ -23,6 +23,13 @@ export const ListingCard: React.FC<Props> = ({ listing, onPress }) => {
         </View>
       )}
       <View style={styles.body}>
+        {listing.kind === 'service' && (
+          <View style={styles.kindBadge}>
+            <Text variant='small' color='#fff' style={styles.kindBadgeText}>
+              Service
+            </Text>
+          </View>
+        )}
         <Text variant='body' style={styles.name} numberOfLines={1}>
           {listing.name}
         </Text>
@@ -33,7 +40,7 @@ export const ListingCard: React.FC<Props> = ({ listing, onPress }) => {
         ) : null}
         <View style={styles.footer}>
           <Text variant='body' color={theme.colors.primary} style={styles.price}>
-            {formatNaira(listing.price)}
+            {priceLabelForListing(listing)}
           </Text>
           {!listing.available ? (
             <Text variant='small' color={theme.colors.state.error}>
@@ -75,6 +82,17 @@ const styles = StyleSheet.create({
   },
   name: {
     fontWeight: '600',
+  },
+  kindBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: theme.colors.primary,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  kindBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
   },
   footer: {
     flexDirection: 'row',

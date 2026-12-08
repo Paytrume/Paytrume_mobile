@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { theme } from '@/theme';
 import { fetchListing } from '../marketplace.api';
 import { useCartStore } from '../cart.store';
-import { formatNaira, labelForCategory } from '../marketplace.config';
+import { formatNaira, labelForCategory, priceLabelForListing } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
 import type { MarketplaceListing } from '../marketplace.types';
 
@@ -92,7 +92,8 @@ export const ListingDetailScreen: React.FC = () => {
           {listing.name}
         </Text>
         <Text variant='body' color={theme.colors.primary} style={styles.price}>
-          {formatNaira(listing.price)}
+          {priceLabelForListing(listing)}
+          {listing.kind === 'service' && listing.price_model === 'fixed' ? ' per job' : ''}
         </Text>
         {listing.store_name ? (
           <TouchableOpacity onPress={() => router.push({ pathname: '/marketplace-store', params: { id: listing.store_id } })}>
@@ -110,13 +111,25 @@ export const ListingDetailScreen: React.FC = () => {
             {listing.description}
           </Text>
         ) : null}
+        {listing.kind === 'service' && listing.availability_note ? (
+          <Text variant='body' color={theme.colors.text.secondary} style={styles.description}>
+            Availability: {listing.availability_note}
+          </Text>
+        ) : null}
         <View style={styles.escrowNote}>
           <Text variant='small' color={theme.colors.text.secondary}>
-            You pay into Paytrume escrow, not to the store. The store only gets paid after you confirm you received this item and are satisfied.
+            {listing.kind === 'service'
+              ? 'Service booking with Paytrume escrow opens with the services launch: you will pay into escrow first, and the provider is only paid after you confirm the work is done.'
+              : 'You pay into Paytrume escrow, not to the store. The store only gets paid after you confirm you received this item and are satisfied.'}
           </Text>
         </View>
       </ScrollView>
 
+      {listing.kind === 'service' ? (
+        <View style={styles.footer}>
+          <Button title='Booking opens soon' onPress={() => undefined} disabled style={styles.addButton} />
+        </View>
+      ) : (
       <View style={styles.footer}>
         <View style={styles.qtyRow}>
           <TouchableOpacity style={styles.qtyButton} onPress={() => setQuantity(Math.max(1, quantity - 1))}>
@@ -131,6 +144,7 @@ export const ListingDetailScreen: React.FC = () => {
         </View>
         <Button title={listing.available ? `Add to cart — ${formatNaira(listing.price * quantity)}` : 'Unavailable'} onPress={handleAddToCart} disabled={!listing.available} style={styles.addButton} />
       </View>
+      )}
     </View>
   );
 };

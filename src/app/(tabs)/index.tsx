@@ -3,7 +3,7 @@ import { useCustomersStore } from '@/store/customers.store';
 import { useNotificationsStore } from '@/store/notifications.store';
 import { useTransactionsStore } from '@/store/transactions.store';
 import { useRouter } from 'expo-router';
-import { Bell, CheckCircle, CircleQuestionMark, Clock4, Inbox, Plus, Share2, ShieldCheck } from 'lucide-react-native';
+import { Bell, Briefcase, CheckCircle, CircleQuestionMark, Clock4, Inbox, PackagePlus, Plus, Share2, ShieldCheck } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Dimensions, Image, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Animated, { Extrapolate, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -292,6 +292,28 @@ export default function HomeScreen() {
           {renderActionButton(<CircleQuestionMark size={24} color={theme.colors.primary} />, 'Support', () => {})}
         </View>
 
+        {/* Sell on the marketplace — list directly from the dashboard */}
+        <View style={styles.listingCard}>
+          <Text variant='h3'>Sell on the marketplace</Text>
+          <Text variant='body' color={theme.colors.text.secondary} style={styles.listingCardBody}>
+            Add to your store without leaving this screen.
+          </Text>
+          <View style={styles.listingButtonsRow}>
+            <TouchableOpacity style={styles.listingButton} activeOpacity={0.8} onPress={() => router.push({ pathname: '/create-listing', params: { kind: 'product' } })}>
+              <PackagePlus size={20} color={theme.colors.primary} />
+              <Text variant='body' color={theme.colors.primary} style={styles.listingButtonText}>
+                List a Product
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.listingButton} activeOpacity={0.8} onPress={() => router.push({ pathname: '/create-listing', params: { kind: 'service' } })}>
+              <Briefcase size={20} color={theme.colors.primary} />
+              <Text variant='body' color={theme.colors.primary} style={styles.listingButtonText}>
+                List a Service
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* Recent Links Header */}
         <View style={styles.recentLinksHeader}>
           <Text variant='h2'>Recent Links</Text>
@@ -451,6 +473,38 @@ const styles = StyleSheet.create({
   },
   actionText: {
     color: theme.colors.text.secondary,
+  },
+  listingCard: {
+    marginHorizontal: 24,
+    marginBottom: 32,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    borderRadius: 16,
+    backgroundColor: theme.colors.background.primary,
+  },
+  listingCardBody: {
+    marginTop: 6,
+    marginBottom: 16,
+  },
+  listingButtonsRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  listingButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 10,
+    backgroundColor: `${theme.colors.primary}10`,
+    borderWidth: 1,
+    borderColor: `${theme.colors.primary}40`,
+  },
+  listingButtonText: {
+    fontWeight: '600',
   },
   recentLinksHeader: {
     flexDirection: 'row',

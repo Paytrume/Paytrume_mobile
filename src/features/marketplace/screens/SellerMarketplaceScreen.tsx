@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { theme } from '@/theme';
 import { createListing, createStore, deleteListing, fetchMyListings, fetchMyStore, updateListing } from '../marketplace.api';
 import { OrderStatusBadge } from '../components/OrderStatusBadge';
-import { formatNaira, labelForCategory, selectableIndustries } from '../marketplace.config';
+import { formatNaira, labelForCategory, priceLabelForListing, selectableIndustries } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
 import type { MarketplaceCategoryId, MarketplaceConfig, MarketplaceListing, MarketplaceOrder, MarketplaceStore } from '../marketplace.types';
 import type { SellerOrderAction } from '../marketplace.api';
@@ -378,7 +378,8 @@ export const SellerMarketplaceScreen: React.FC = () => {
                     {listing.name}
                   </Text>
                   <Text variant='small' color={theme.colors.text.tertiary}>
-                    {formatNaira(listing.price)} • {labelForCategory(config, listing.category)}
+                    {listing.kind === 'service' ? 'Service • ' : ''}
+                    {priceLabelForListing(listing)} • {labelForCategory(config, listing.category)}
                   </Text>
                 </View>
                 <Switch value={listing.available} onValueChange={() => handleToggleListing(listing)} trackColor={{ true: theme.colors.primary }} />

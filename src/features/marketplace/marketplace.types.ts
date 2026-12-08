@@ -69,17 +69,36 @@ export interface MarketplaceStore {
   updatedAt?: string;
 }
 
+/**
+ * What a listing offers (dashboard listing, Anthony 2026-12-08):
+ * 'product' = a good sold by the store; 'service' = work to be rendered.
+ * Listings created before the field existed are products — the backend
+ * defaults them, and the UI treats a missing kind as 'product' too.
+ */
+export type ListingKind = 'product' | 'service';
+
+/**
+ * How a listing is priced. Products are always 'fixed'. Services can be
+ * 'fixed' (per job), 'hourly' (per hour) or 'quote' (quote-first — no
+ * public price; the backend stores price 0).
+ */
+export type PriceModel = 'fixed' | 'hourly' | 'quote';
+
 export interface MarketplaceListing {
   _id: string;
   store_id: string;
   seller_id: string;
   name: string;
   description?: string;
-  /** Price in naira. */
+  kind?: ListingKind;
+  price_model?: PriceModel;
+  /** Price in naira. 0 for quote-first services. */
   price: number;
   image?: string | null;
   category: MarketplaceCategoryId;
   prep_time_minutes?: number | null;
+  /** Free-text availability for services (e.g. "Weekdays, Lagos Island"). */
+  availability_note?: string | null;
   available: boolean;
   store_name?: string;
   createdAt?: string;

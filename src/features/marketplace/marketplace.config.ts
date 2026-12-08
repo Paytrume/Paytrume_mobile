@@ -22,7 +22,10 @@ import type {
  *   types) is the source of truth; the launch-enabled leaves are the
  *   pilot three — food/local meals, groceries/market items, everyday
  *   retail/pharmacy. Electronics and the other branches are catalogued
- *   on the server but disabled until their phase.
+ *   on the server but disabled until their phase. From 2026-12-08 the
+ *   Professional & Everyday Services industry is also enabled, for the
+ *   dashboard "List a Service" flow (listings only — service booking is
+ *   a later build).
  * - Commission: 12% of the goods price, taken from the seller's release.
  * - Auto-release after delivery: 24h food & groceries, 48h retail.
  * - Buyer service fee: OFF (₦0) at launch.
@@ -70,6 +73,23 @@ export const MARKETPLACE_CATEGORY_TREE: MarketplaceIndustryNode[] = [
       { id: 'retail', label: 'Retail & Pharmacy', blurb: 'Household items, personal care and over-the-counter pharmacy goods', kind: 'goods', enabled: true },
     ],
   },
+  {
+    // Enabled on the server 2026-12-08 for the dashboard "List a Service"
+    // flow; mirrored here so the service picker also works offline.
+    id: 'services',
+    label: 'Professional & Everyday Services',
+    blurb: 'Business, digital, event and everyday services',
+    kind: 'service',
+    enabled: true,
+    types: [
+      { id: 'professional-services', label: 'Legal, Accounting & Business Services', blurb: 'Lawyers, accountants, consultants and business support', kind: 'service', enabled: true },
+      { id: 'tech-digital-services', label: 'Tech, Design & Digital Services', blurb: 'Developers, designers, marketers and IT support', kind: 'service', enabled: true },
+      { id: 'events-entertainment', label: 'Events & Entertainment', blurb: 'Event planners, photographers, DJs and entertainers', kind: 'service', enabled: true },
+      { id: 'education-tutoring', label: 'Lessons, Tutoring & Training', blurb: 'Tutors, lessons, coaching and professional training', kind: 'service', enabled: true },
+      { id: 'repairs-installations', label: 'Repairs & Installations', blurb: 'Repairs and installations not covered by another industry', kind: 'service', enabled: true },
+      { id: 'logistics-courier', label: 'Logistics & Courier Services', blurb: 'Courier, haulage and logistics services', kind: 'service', enabled: true },
+    ],
+  },
 ];
 
 /** The catalogue tree to use: the server's when loaded, else the fallback. */
@@ -95,6 +115,27 @@ export const selectableIndustries = (config: MarketplaceConfig): MarketplaceIndu
   categoryTree(config)
     .map((industry) => ({ ...industry, types: industry.types.filter((type) => type.enabled) }))
     .filter((industry) => industry.types.length > 0);
+
+/**
+ * Industries selectable for a given listing kind (dashboard listing,
+ * 2026-12-08): a product form may only offer goods/both leaves, a
+ * service form only service/both leaves. Same two-step shape as
+ * selectableIndustries, additionally filtered by leaf kind.
+ */
+export const selectableIndustriesForKind = (config: MarketplaceConfig, kind: 'product' | 'service'): MarketplaceIndustryNode[] =>
+  categoryTree(config)
+    .map((industry) => ({
+      ...industry,
+      types: industry.types.filter((type) => type.enabled && (kind === 'service' ? type.kind === 'service' || type.kind === 'both' : type.kind === 'goods' || type.kind === 'both')),
+    }))
+    .filter((industry) => industry.types.length > 0);
+
+/** The price line for any listing: quote-first services have no public price; hourly services are per hour. */
+export const priceLabelForListing = (listing: { price: number; price_model?: string }): string => {
+  if (listing.price_model === 'quote') return 'Get a quote';
+  if (listing.price_model === 'hourly') return `${formatNaira(listing.price)}/hr`;
+  return formatNaira(listing.price);
+};
 
 /** Flat enabled category list in the legacy {id,label,blurb} shape (browse chips). */
 export const enabledCategories = (config: MarketplaceConfig): MarketplaceCategory[] => {

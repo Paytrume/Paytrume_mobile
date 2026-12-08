@@ -123,7 +123,7 @@ export const updateStore = async (
 // Listings
 // ---------------------------------------------------------------------------
 
-export const fetchListings = async (params: { category?: string; search?: string; store_id?: string; page?: number } = {}): Promise<MarketplaceListing[]> => {
+export const fetchListings = async (params: { category?: string; search?: string; store_id?: string; kind?: 'product' | 'service'; page?: number } = {}): Promise<MarketplaceListing[]> => {
   try {
     const response = await api.get('/marketplace/listings', { params });
     return data<MarketplaceListing[]>(response) ?? [];
@@ -154,10 +154,17 @@ export const createListing = async (payload: {
   store_id: string;
   name: string;
   description?: string;
-  price: number;
+  /** 'product' (default) or 'service' — the dashboard's two listing actions. */
+  kind?: 'product' | 'service';
+  /** Services: 'fixed' | 'hourly' | 'quote' (server defaults services to 'quote'). */
+  price_model?: 'fixed' | 'hourly' | 'quote';
+  /** Required above zero unless price_model is 'quote' (then omit). */
+  price?: number;
   image?: string;
   category: MarketplaceListing['category'];
   prep_time_minutes?: number;
+  /** Services only: free-text availability. */
+  availability_note?: string;
 }): Promise<MarketplaceListing> => {
   try {
     const response = await api.post('/marketplace/listings', payload);
@@ -169,7 +176,7 @@ export const createListing = async (payload: {
 
 export const updateListing = async (
   listingId: string,
-  payload: Partial<{ name: string; description: string; price: number; image: string; category: MarketplaceListing['category']; prep_time_minutes: number; available: boolean }>,
+  payload: Partial<{ name: string; description: string; price: number; price_model: 'fixed' | 'hourly' | 'quote'; image: string; category: MarketplaceListing['category']; prep_time_minutes: number; availability_note: string; available: boolean }>,
 ): Promise<MarketplaceListing> => {
   try {
     const response = await api.put(`/marketplace/listings/${listingId}`, payload);
