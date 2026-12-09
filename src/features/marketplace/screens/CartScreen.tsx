@@ -121,7 +121,7 @@ export const CartScreen: React.FC = () => {
         <Text variant='body' color={theme.colors.text.secondary} style={styles.centeredBody}>
           Browse the marketplace and add items from a store.
         </Text>
-        <Button title='Browse marketplace' onPress={() => router.push('/(tabs)/marketplace')} style={styles.browseButton} />
+        <Button title='Browse the Shop' onPress={() => router.push('/(tabs)/marketplace')} style={styles.browseButton} />
       </View>
     );
   }

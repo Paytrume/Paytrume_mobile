@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { Package, Search, ShoppingCart, Store as StoreIcon } from 'lucide-react-native';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
 import { theme } from '@/theme';
 import { useCartStore } from '../cart.store';
 import { ListingCard } from '../components/ListingCard';
-import { StoreCard } from '../components/StoreCard';
+import { StoreStripCard } from '../components/StoreStripCard';
 import { enabledCategories, labelForCategory } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
 import type { MarketplaceCategoryId, MarketplaceListing, MarketplaceStore } from '../marketplace.types';
@@ -35,16 +35,35 @@ export const MarketplaceHomeScreen: React.FC = () => {
 
   const openListing = (listing: MarketplaceListing) => router.push({ pathname: '/marketplace-listing', params: { id: listing._id } });
   const openStore = (store: MarketplaceStore) => router.push({ pathname: '/marketplace-store', params: { id: store._id } });
+  const openListingStore = (listing: MarketplaceListing) => router.push({ pathname: '/marketplace-store', params: { id: listing.store_id } });
+
+  /**
+   * One search, two kinds of result (homepage spec, Dec 8, 2026):
+   * products are matched by the server search; stores are matched
+   * here by name, category or area so a store name typed into the
+   * same box surfaces that store in the strip.
+   */
+  const searchTerm = search.trim().toLowerCase();
+  const visibleStores = useMemo(() => {
+    if (!searchTerm) return stores;
+    return stores.filter((store) => {
+      const haystack = [store.store_name, labelForCategory(config, store.category), store.address?.streetAddress, store.address?.city, store.address?.state]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(searchTerm);
+    });
+  }, [stores, searchTerm, config]);
 
   if (notConfigured) {
     return (
       <View style={styles.centered}>
         <StoreIcon size={40} color={theme.colors.text.tertiary} />
         <Text variant='h3' style={styles.centeredTitle}>
-          Marketplace coming soon
+          Shop coming soon
         </Text>
         <Text variant='body' color={theme.colors.text.secondary} style={styles.centeredBody}>
-          The Paytrume marketplace is being set up for the {config.city} pilot. Check back shortly — your money will stay protected by escrow on every order.
+          The Paytrume Shop is being set up for the {config.city} pilot. Check back shortly — your money will stay protected by escrow on every order.
         </Text>
       </View>
     );
@@ -55,7 +74,7 @@ export const MarketplaceHomeScreen: React.FC = () => {
       <View style={styles.header}>
         <View style={styles.searchBox}>
           <Search size={18} color={theme.colors.text.tertiary} />
-          <TextInput value={search} onChangeText={setSearch} placeholder='Search stores or items' placeholderTextColor={theme.colors.text.tertiary} style={styles.searchInput} autoCapitalize='none' />
+          <TextInput value={search} onChangeText={setSearch} placeholder='Search products or stores' placeholderTextColor={theme.colors.text.tertiary} style={styles.searchInput} autoCapitalize='none' />
         </View>
         <TouchableOpacity style={styles.iconButton} onPress={() => router.push('/marketplace-cart')}>
           <ShoppingCart size={22} color={theme.colors.primary} />
@@ -117,29 +136,33 @@ export const MarketplaceHomeScreen: React.FC = () => {
                   {error}
                 </Text>
               ) : null}
-              {stores.length > 0 && (
+              {visibleStores.length > 0 && (
                 <View style={styles.section}>
                   <Text variant='h3' style={styles.sectionTitle}>
-                    Stores near you — {config.city}
+                    {searchTerm ? 'Stores matching your search' : `Stores near you — ${config.city}`}
                   </Text>
-                  {stores.slice(0, 5).map((store) => (
-                    <StoreCard key={store._id} store={store} onPress={openStore} />
-                  ))}
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stripContent}>
+                    {visibleStores.map((store) => (
+                      <StoreStripCard key={store._id} store={store} onPress={openStore} />
+                    ))}
+                  </ScrollView>
                 </View>
               )}
               <Text variant='h3' style={styles.sectionTitle}>
-                {category ? labelForCategory(config, category) : 'All items'}
+                {searchTerm ? 'Products matching your search' : category ? labelForCategory(config, category) : 'All items'}
               </Text>
             </View>
           }
           ListEmptyComponent={
             <View style={styles.centered}>
               <Text variant='body' color={theme.colors.text.secondary} style={styles.centeredBody}>
-                No items listed yet. Pilot stores are being onboarded — check back soon.
+                {searchTerm
+                  ? 'No products match your search. Try a different product name — or check the stores above.'
+                  : 'No items listed yet. Pilot stores are being onboarded — check back soon.'}
               </Text>
             </View>
           }
-          renderItem={({ item }) => <ListingCard listing={item} onPress={openListing} />}
+          renderItem={({ item }) => <ListingCard listing={item} onPress={openListing} onStorePress={openListingStore} />}
         />
       )}
     </View>
@@ -246,6 +269,9 @@ const styles = StyleSheet.create({
   section: {
     paddingHorizontal: 6,
     marginBottom: 8,
+  },
+  stripContent: {
+    paddingRight: 6,
   },
   sectionTitle: {
     marginVertical: 12,

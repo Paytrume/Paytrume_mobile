@@ -8,9 +8,15 @@ import type { MarketplaceListing } from '../marketplace.types';
 interface Props {
   listing: MarketplaceListing;
   onPress: (listing: MarketplaceListing) => void;
+  /**
+   * Product → store drill-in (homepage spec, Dec 8, 2026): when given,
+   * tapping the store name on the card opens that store instead of the
+   * listing. Omit on screens where the store is already the context.
+   */
+  onStorePress?: (listing: MarketplaceListing) => void;
 }
 
-export const ListingCard: React.FC<Props> = ({ listing, onPress }) => {
+export const ListingCard: React.FC<Props> = ({ listing, onPress, onStorePress }) => {
   return (
     <TouchableOpacity style={styles.card} onPress={() => onPress(listing)} activeOpacity={0.8}>
       {listing.image ? (
@@ -34,9 +40,17 @@ export const ListingCard: React.FC<Props> = ({ listing, onPress }) => {
           {listing.name}
         </Text>
         {listing.store_name ? (
-          <Text variant='small' color={theme.colors.text.tertiary} numberOfLines={1}>
-            {listing.store_name}
-          </Text>
+          onStorePress ? (
+            <TouchableOpacity onPress={() => onStorePress(listing)} hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }} activeOpacity={0.7}>
+              <Text variant='small' color={theme.colors.text.link} numberOfLines={1}>
+                {listing.store_name}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <Text variant='small' color={theme.colors.text.tertiary} numberOfLines={1}>
+              {listing.store_name}
+            </Text>
+          )
         ) : null}
         <View style={styles.footer}>
           <Text variant='body' color={theme.colors.primary} style={styles.price}>

@@ -129,7 +129,7 @@ export const OrderDetailScreen: React.FC = () => {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.headerRow}>
         <Text variant='h3' style={styles.storeName}>
-          {order.store_name ?? 'Marketplace order'}
+          {order.store_name ?? 'Shop order'}
         </Text>
         <OrderStatusBadge status={order.status} />
       </View>

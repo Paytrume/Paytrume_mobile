@@ -22,7 +22,7 @@ export const MyOrdersScreen: React.FC = () => {
     <TouchableOpacity style={styles.card} onPress={() => router.push({ pathname: '/marketplace-order', params: { id: item._id } })} activeOpacity={0.8}>
       <View style={styles.cardHeader}>
         <Text variant='body' style={styles.storeName} numberOfLines={1}>
-          {item.store_name ?? 'Marketplace order'}
+          {item.store_name ?? 'Shop order'}
         </Text>
         <OrderStatusBadge status={item.status} />
       </View>

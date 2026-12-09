@@ -249,7 +249,7 @@ export const SellerMarketplaceScreen: React.FC = () => {
     return (
       <View style={styles.centered}>
         <Text variant='h3' style={styles.centeredTitle}>
-          Marketplace coming soon
+          Shop coming soon
         </Text>
         <Text variant='body' color={theme.colors.text.secondary} style={styles.centeredBody}>
           Seller onboarding opens with the {config.city} pilot. Stores will be approved one by one before they can list.

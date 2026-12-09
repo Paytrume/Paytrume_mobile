@@ -1,18 +1,16 @@
 import React from 'react';
-import { SafeAreaView, StyleSheet, View } from 'react-native';
-import { Text } from '../../components/typography/Text';
+import { SafeAreaView, StyleSheet } from 'react-native';
 import { MarketplaceHomeScreen } from '../../features/marketplace/screens/MarketplaceHomeScreen';
 import { theme } from '../../theme';
 
+/**
+ * Shop tab. The big "Marketplace" title header was removed by
+ * Anthony's decision (Dec 8, 2026) — the page opens straight into
+ * search and the product feed.
+ */
 export default function MarketplaceTabScreen() {
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Text variant='h2'>Marketplace</Text>
-        <Text variant='small' color={theme.colors.text.tertiary}>
-          Order from verified stores — every payment held in escrow until you confirm delivery.
-        </Text>
-      </View>
       <MarketplaceHomeScreen />
     </SafeAreaView>
   );
@@ -22,10 +20,5 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background.primary,
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    gap: 2,
   },
 });

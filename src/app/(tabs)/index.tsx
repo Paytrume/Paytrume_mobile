@@ -292,9 +292,9 @@ export default function HomeScreen() {
           {renderActionButton(<CircleQuestionMark size={24} color={theme.colors.primary} />, 'Support', () => {})}
         </View>
 
-        {/* Sell on the marketplace — list directly from the dashboard */}
+        {/* Sell in the Shop — list directly from the dashboard */}
         <View style={styles.listingCard}>
-          <Text variant='h3'>Sell on the marketplace</Text>
+          <Text variant='h3'>Sell in the Shop</Text>
           <Text variant='body' color={theme.colors.text.secondary} style={styles.listingCardBody}>
             Add to your store without leaving this screen.
           </Text>
