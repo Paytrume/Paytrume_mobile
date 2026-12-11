@@ -13,6 +13,7 @@ import {
   fetchStores,
   retryMowaGig,
   sellerOrderAction,
+  verifyOrderPayment,
   type SellerOrderAction,
 } from './marketplace.api';
 import type { MarketplaceConfig, MarketplaceListing, MarketplaceOrder, MarketplaceStore } from './marketplace.types';
@@ -37,13 +38,14 @@ export interface MarketplaceState {
   loadStore: (storeId: string) => Promise<void>;
   loadMyOrders: () => Promise<void>;
   loadSellerOrders: () => Promise<void>;
-  loadOrder: (orderId: string) => Promise<void>;
+  loadOrder: (orderId: string) => Promise<MarketplaceOrder | null>;
   placeOrder: (payload: {
     items: { listing_id: string; quantity: number }[];
     delivery_address: string;
     delivery_latitude?: number;
     delivery_longitude?: number;
   }) => Promise<MarketplaceOrder>;
+  doVerifyOrderPayment: (orderId: string) => Promise<{ order: MarketplaceOrder; message: string }>;
   doSellerAction: (orderId: string, action: SellerOrderAction) => Promise<MarketplaceOrder>;
   doRetryMowaGig: (orderId: string) => Promise<MarketplaceOrder>;
   doConfirmOrder: (orderId: string, confirmationCode: string) => Promise<MarketplaceOrder>;
@@ -52,6 +54,15 @@ export interface MarketplaceState {
 }
 
 const errorMessage = (error: unknown, fallback: string): string => (error instanceof Error ? error.message : fallback);
+
+/**
+ * One verify-payment request per order at a time. Focus, returning from
+ * the external Paystack page, and the manual check button can all ask at
+ * once; they share the same in-flight promise instead of sending
+ * duplicates. The backend path is idempotent, so checking the same order
+ * again after that request finishes is safe.
+ */
+const paymentVerificationsInFlight = new Map<string, Promise<{ order: MarketplaceOrder; message: string }>>();
 
 export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
   config: DEFAULT_MARKETPLACE_CONFIG,
@@ -132,8 +143,10 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
     try {
       const order = await fetchOrder(orderId);
       set({ selectedOrder: order, isLoading: false });
+      return order;
     } catch (error) {
       set({ isLoading: false, error: errorMessage(error, 'Failed to load this order') });
+      return null;
     }
   },
 
@@ -147,6 +160,26 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
       set({ isLoading: false, error: errorMessage(error, 'Checkout failed') });
       throw error;
     }
+  },
+
+  doVerifyOrderPayment: (orderId) => {
+    const inFlight = paymentVerificationsInFlight.get(orderId);
+    if (inFlight) return inFlight;
+
+    const verification = verifyOrderPayment(orderId)
+      .then((result) => {
+        set({
+          selectedOrder: get().selectedOrder?._id === orderId ? result.order : get().selectedOrder,
+          myOrders: get().myOrders.map((o) => (o._id === orderId ? result.order : o)),
+          sellerOrders: get().sellerOrders.map((o) => (o._id === orderId ? result.order : o)),
+        });
+        return result;
+      })
+      .finally(() => {
+        paymentVerificationsInFlight.delete(orderId);
+      });
+    paymentVerificationsInFlight.set(orderId, verification);
+    return verification;
   },
 
   doSellerAction: async (orderId, action) => {

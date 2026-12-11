@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { theme } from '@/theme';
 import { useCartStore } from '../cart.store';
+import { checkoutDisplayTotals, deliveryPricingChanged, deliveryPricingLabel, deliveryPricingNote } from '../delivery-pricing';
 import { quoteDeliveryFee } from '../marketplace.api';
-import { estimatePaystackFeeNaira, formatNaira } from '../marketplace.config';
+import { formatNaira } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
 import type { DeliveryFeeQuote } from '../marketplace.types';
 
@@ -19,12 +20,13 @@ export const CartScreen: React.FC = () => {
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [addressError, setAddressError] = useState('');
   // Optional delivery coordinates: with them (and store coordinates on
-  // the server) the delivery fee is priced by the real route distance;
-  // without them the server's flat pilot fee applies. The server is the
+  // the server) the delivery fee is priced by road distance;
+  // without them the server's flat fee applies. The server is the
   // source of truth either way — the quote below is its own computation.
   const [deliveryLat, setDeliveryLat] = useState('');
   const [deliveryLng, setDeliveryLng] = useState('');
   const [quote, setQuote] = useState<DeliveryFeeQuote | null>(null);
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
 
   useEffect(() => {
     loadConfig();
@@ -64,13 +66,18 @@ export const CartScreen: React.FC = () => {
 
   const goods = goodsTotal();
   const serviceFee = items.length > 0 ? config.service_fee_naira : 0;
-  const deliveryFee = items.length > 0 ? (quote ? quote.delivery_fee : config.delivery_fee_naira) : 0;
-  // Paystack processing fee — carried by the buyer (Anthony, 2026-12-06),
-  // charged ON TOP of the escrow total. The server's quote value wins;
-  // the local estimate (same formula) only fills the gap before it lands.
-  const escrowTotal = goods + serviceFee + deliveryFee;
-  const paystackFee = items.length > 0 ? (quote?.paystack_fee_naira ?? estimatePaystackFeeNaira(config, escrowTotal)) : 0;
-  const total = escrowTotal + paystackFee;
+  // Delivery, MOWA's 10% delivery service fee on top of it (inside the
+  // escrow hold; the driver keeps 100% of the delivery fee), and the
+  // buyer-carried Paystack fee on top of the hold. The server's quote
+  // values win; local estimates only fill the gap before a quote lands.
+  // See checkoutDisplayTotals for the exact rules.
+  const { deliveryFee, mowaServiceFee, escrowTotal, paystackFee, total } = checkoutDisplayTotals({
+    config,
+    goods,
+    serviceFee,
+    quote,
+    hasItems: items.length > 0,
+  });
 
   const handleCheckout = async () => {
     if (!deliveryAddress.trim()) {
@@ -78,7 +85,43 @@ export const CartScreen: React.FC = () => {
       return;
     }
     setAddressError('');
+    if (!storeId) {
+      Alert.alert('Checkout unavailable', 'This cart is not linked to a store. Please add the items again.');
+      return;
+    }
+    setIsCheckingOut(true);
     try {
+      // Re-quote immediately before checkout: the amount the buyer just
+      // reviewed must still be the backend's amount. When coordinates
+      // were supplied, only road distance may proceed — a straight-line
+      // or flat fallback is surfaced and stopped here, never silently
+      // charged as though it were the road route.
+      let freshQuote: DeliveryFeeQuote;
+      try {
+        freshQuote = await quoteDeliveryFee({
+          store_id: storeId,
+          delivery_latitude: parsedCoords?.latitude,
+          delivery_longitude: parsedCoords?.longitude,
+          goods_total: goods,
+        });
+      } catch {
+        Alert.alert('Delivery pricing not confirmed', 'The server could not confirm the delivery fee, so checkout has not proceeded. Please try again shortly.');
+        return;
+      }
+      setQuote(freshQuote);
+      if (parsedCoords && freshQuote.delivery_fee_basis !== 'mowa-road-distance') {
+        Alert.alert(
+          'Road pricing unavailable',
+          `The server quoted ${deliveryPricingLabel(freshQuote.delivery_fee_basis, freshQuote.distance_km)}, not road distance. Checkout has not proceeded with these coordinates. Please try again shortly.`,
+        );
+        return;
+      }
+      const pricingChanged = deliveryPricingChanged(freshQuote, quote, { deliveryFee, mowaServiceFee, paystackFee });
+      if (pricingChanged) {
+        Alert.alert('Delivery pricing updated', 'The server delivery pricing changed just now. Please review the updated total before checking out.');
+        return;
+      }
+
       const order = await placeOrder({
         items: items.map((i) => ({ listing_id: i.listing._id, quantity: i.quantity })),
         delivery_address: deliveryAddress.trim(),
@@ -86,6 +129,16 @@ export const CartScreen: React.FC = () => {
         delivery_longitude: parsedCoords?.longitude,
       });
       clear();
+      if (parsedCoords && order.delivery_fee_basis !== 'mowa-road-distance') {
+        // The router can still drop out between quote and order creation.
+        // The unpaid order exists, but its payment page is not opened.
+        Alert.alert(
+          'Payment not opened',
+          `Road pricing changed while the order was being created: the server recorded ${deliveryPricingLabel(order.delivery_fee_basis, order.delivery_distance_km)}. This order has not been paid.`,
+          [{ text: 'View order', onPress: () => router.replace({ pathname: '/marketplace-order', params: { id: order._id } }) }],
+        );
+        return;
+      }
       if (order.payment_link) {
         const amountToPay = order.total_amount + (order.paystack_fee_naira ?? 0);
         Alert.alert('Pay into escrow', `Pay ${formatNaira(amountToPay)}${order.paystack_fee_naira ? ` — ${formatNaira(order.total_amount)} goes into the Paytrume escrow hold and ${formatNaira(order.paystack_fee_naira)} is the Paystack processing fee` : ''}. The store is only notified after your payment is confirmed, and is only paid after you confirm delivery.`, [
@@ -111,6 +164,8 @@ export const CartScreen: React.FC = () => {
       }
     } catch (error) {
       Alert.alert('Checkout failed', error instanceof Error ? error.message : 'Something went wrong while creating your order.');
+    } finally {
+      setIsCheckingOut(false);
     }
   };
 
@@ -178,7 +233,7 @@ export const CartScreen: React.FC = () => {
             touched={!!addressError}
           />
           <Text variant='small' color={theme.colors.text.tertiary} style={styles.coordsNote}>
-            Optional: add your delivery location coordinates to price delivery by the real distance. Without them, a flat pilot delivery fee applies.
+            Optional: add your delivery location coordinates to price delivery by road distance. Without them, a flat delivery fee applies.
           </Text>
           <View style={styles.coordsRow}>
             <View style={styles.coordsField}>
@@ -213,6 +268,14 @@ export const CartScreen: React.FC = () => {
               <Text variant='body'>{formatNaira(deliveryFee)}</Text>
             </View>
           )}
+          {mowaServiceFee > 0 && (
+            <View style={styles.totalRow}>
+              <Text variant='body' color={theme.colors.text.secondary}>
+                MOWA delivery service fee (10%)
+              </Text>
+              <Text variant='body'>{formatNaira(mowaServiceFee)}</Text>
+            </View>
+          )}
           {paystackFee > 0 && (
             <View style={styles.totalRow}>
               <Text variant='body' color={theme.colors.text.secondary}>
@@ -223,9 +286,7 @@ export const CartScreen: React.FC = () => {
           )}
           {items.length > 0 && (
             <Text variant='small' color={theme.colors.text.tertiary}>
-              {quote?.delivery_fee_basis === 'mowa-distance' && quote.distance_km
-                ? `Delivery is priced by distance (${quote.distance_km.toFixed(1)} km) — the same price as the MOWA delivery gig that will bring your order.`
-                : 'Flat pilot delivery fee. Add your delivery location above for distance-priced delivery.'}
+              {deliveryPricingNote(quote)}
             </Text>
           )}
           <View style={styles.divider} />
@@ -238,13 +299,13 @@ export const CartScreen: React.FC = () => {
             </Text>
           </View>
           <Text variant='small' color={theme.colors.text.tertiary} style={styles.feeNote}>
-            {formatNaira(escrowTotal)} of this goes into the escrow hold{paystackFee > 0 ? `; the ${formatNaira(paystackFee)} Paystack processing fee is charged on top and does not enter the hold` : ''}. No hidden charges after this. The store pays a {config.commission_percent}% commission out of its own release — it does not change what you pay.{paystackFee > 0 ? ' If this order is cancelled, your refund covers the items and delivery — the Paystack processing fee is not refundable.' : ''}
+            {formatNaira(escrowTotal)} of this goes into the escrow hold{paystackFee > 0 ? `; the ${formatNaira(paystackFee)} Paystack processing fee is charged on top and does not enter the hold` : ''}. No hidden charges after this. The store pays a {config.commission_percent}% commission out of its own release — it does not change what you pay. If this order is cancelled before pickup, your refund covers the items{mowaServiceFee > 0 ? ', delivery and the MOWA delivery service fee' : ' and delivery'}{paystackFee > 0 ? ' — the Paystack processing fee is not refundable' : ''}.
           </Text>
         </View>
       </ScrollView>
 
       <View style={styles.footer}>
-        <Button title={isLoading ? 'Creating order...' : `Pay ${formatNaira(total)}`} onPress={handleCheckout} loading={isLoading} disabled={isLoading} />
+        <Button title={isLoading || isCheckingOut ? 'Confirming checkout...' : `Pay ${formatNaira(total)}`} onPress={handleCheckout} loading={isLoading || isCheckingOut} disabled={isLoading || isCheckingOut} />
       </View>
     </View>
   );

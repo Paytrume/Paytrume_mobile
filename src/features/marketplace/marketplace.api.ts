@@ -201,8 +201,9 @@ export const deleteListing = async (listingId: string): Promise<void> => {
 /**
  * Creates an order and its escrow deal on the backend. The response carries
  * the Paystack payment link for the escrow deal; the order only moves to
- * 'payment-in-escrow' once the existing Paystack webhook confirms payment.
- * The seller is not asked to prepare anything before that.
+ * 'payment-in-escrow' once the backend confirms payment, through either
+ * the Paystack webhook or verifyOrderPayment below. The seller is not
+ * asked to prepare anything before that.
  */
 export const checkoutOrder = async (payload: {
   items: { listing_id: string; quantity: number }[];
@@ -237,6 +238,35 @@ export const quoteDeliveryFee = async (payload: {
     return data<DeliveryFeeQuote>(response);
   } catch (error) {
     return rethrow(error);
+  }
+};
+
+/**
+ * Ask the backend to verify this order's Paystack payment directly, so
+ * escrow does not depend on the webhook alone. The shared axios instance
+ * carries the signed-in user's Authorization header; the endpoint takes
+ * no body and the backend allows only the order's buyer, seller or an
+ * admin. A successful HTTP response does not by itself mean "paid": an
+ * unpaid order comes back still 'awaiting-payment', with the backend's
+ * message saying Paystack has not confirmed it yet. Mismatches and other
+ * failures throw with the backend's own message.
+ */
+export const verifyOrderPayment = async (orderId: string): Promise<{ order: MarketplaceOrder; message: string }> => {
+  try {
+    const response = await api.post(`/marketplace/orders/${orderId}/verify-payment`);
+    return {
+      order: data<MarketplaceOrder>(response),
+      message: typeof response.data?.message === 'string' ? response.data.message : '',
+    };
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 503) {
+      throw new MarketplaceNotConfiguredError();
+    }
+    const message = isAxiosError(error) ? error.response?.data?.message : null;
+    if (typeof message === 'string' && message.trim()) {
+      throw new Error(message);
+    }
+    throw error;
   }
 };
 

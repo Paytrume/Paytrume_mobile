@@ -16,6 +16,7 @@ const LABELS: Record<MarketplaceOrderStatus, string> = {
   cancelled: 'Cancelled',
   refunded: 'Refunded',
   disputed: 'Disputed',
+  'admin-review': 'Under review',
 };
 
 const COLORS: Record<MarketplaceOrderStatus, string> = {
@@ -30,6 +31,7 @@ const COLORS: Record<MarketplaceOrderStatus, string> = {
   cancelled: theme.colors.state.error,
   refunded: theme.colors.state.error,
   disputed: theme.colors.state.error,
+  'admin-review': theme.colors.state.warning,
 };
 
 export const orderStatusLabel = (status: MarketplaceOrderStatus): string => LABELS[status] ?? status;

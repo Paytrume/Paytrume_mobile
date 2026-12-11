@@ -1,13 +1,14 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
-import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, AppState, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { raiseDisputeAPI } from '@/services/api';
 import { theme } from '@/theme';
 import { OrderStatusBadge } from '../components/OrderStatusBadge';
+import { deliveryPricingLabel } from '../delivery-pricing';
 import { formatNaira } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
 import type { MarketplaceOrderStatus } from '../marketplace.types';
@@ -26,20 +27,65 @@ const TIMELINE_ORDER: MarketplaceOrderStatus[] = ['awaiting-payment', 'payment-i
 
 export const OrderDetailScreen: React.FC = () => {
   const params = useLocalSearchParams<{ id: string }>();
-  const { selectedOrder: order, isLoading, loadOrder, doConfirmOrder, doCancelOrder } = useMarketplaceStore();
+  const { selectedOrder: order, isLoading, loadOrder, doVerifyOrderPayment, doConfirmOrder, doCancelOrder } = useMarketplaceStore();
   const [confirmationCode, setConfirmationCode] = useState('');
   const [codeError, setCodeError] = useState('');
   const [isConfirming, setIsConfirming] = useState(false);
   const [disputeReason, setDisputeReason] = useState('');
   const [isDisputing, setIsDisputing] = useState(false);
+  const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
+  const [paymentVerificationMessage, setPaymentVerificationMessage] = useState('');
+  const [paymentVerificationError, setPaymentVerificationError] = useState('');
+
+  const checkPayment = useCallback(
+    async (orderId: string) => {
+      setIsVerifyingPayment(true);
+      setPaymentVerificationError('');
+      try {
+        const result = await doVerifyOrderPayment(orderId);
+        // The returned backend status is the truth: an unpaid order can
+        // return successfully while still awaiting payment.
+        setPaymentVerificationMessage(
+          result.message ||
+            (result.order.status === 'awaiting-payment'
+              ? 'Paystack has not confirmed a successful payment for this order yet.'
+              : 'The backend has recorded this order.'),
+        );
+      } catch (error) {
+        setPaymentVerificationMessage('');
+        setPaymentVerificationError(error instanceof Error ? error.message : 'Payment could not be verified. Please try again.');
+      } finally {
+        setIsVerifyingPayment(false);
+      }
+    },
+    [doVerifyOrderPayment],
+  );
 
   useFocusEffect(
     useCallback(() => {
-      if (params.id) {
-        loadOrder(params.id);
-      }
-    }, [params.id, loadOrder]),
+      if (!params.id) return;
+      let cancelled = false;
+      void loadOrder(params.id).then((loadedOrder) => {
+        if (!cancelled && loadedOrder?.status === 'awaiting-payment') {
+          void checkPayment(loadedOrder._id);
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [params.id, loadOrder, checkPayment]),
   );
+
+  const awaitingOrderId = order?._id === params.id && order.status === 'awaiting-payment' ? order._id : null;
+  useEffect(() => {
+    if (!awaitingOrderId) return;
+    // Paystack opens outside the app. When the buyer comes back, ask the
+    // backend to verify directly instead of waiting only for a webhook.
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') void checkPayment(awaitingOrderId);
+    });
+    return () => subscription.remove();
+  }, [awaitingOrderId, checkPayment]);
 
   if (isLoading && !order) {
     return (
@@ -59,6 +105,8 @@ export const OrderDetailScreen: React.FC = () => {
     );
   }
 
+  // Absent on orders placed before MOWA's 10% existed — never charged, shown as ₦0 (no line).
+  const mowaServiceFee = order.mowa_service_fee ?? 0;
   const currentStep = TIMELINE_ORDER.indexOf(order.status);
   const canCancel = order.status === 'payment-in-escrow';
   const canConfirm = order.status === 'delivered';
@@ -92,7 +140,7 @@ export const OrderDetailScreen: React.FC = () => {
   };
 
   const handleCancel = () => {
-    Alert.alert('Cancel this order?', `The store has not accepted yet, so your refund covers the items and delivery, paid back from the escrow hold.${(order.paystack_fee_naira ?? 0) > 0 ? ' The Paystack processing fee is not refundable.' : ''}`, [
+    Alert.alert('Cancel this order?', `The store has not accepted yet, so your refund covers the items${mowaServiceFee > 0 ? ', delivery and the MOWA delivery service fee' : ' and delivery'}, paid back from the escrow hold.${(order.paystack_fee_naira ?? 0) > 0 ? ' The Paystack processing fee is not refundable.' : ''}`, [
       { text: 'Keep order', style: 'cancel' },
       {
         text: 'Cancel order',
@@ -156,9 +204,17 @@ export const OrderDetailScreen: React.FC = () => {
           <View style={styles.itemRow}>
             <Text variant='small' color={theme.colors.text.secondary}>
               Delivery fee
-              {order.delivery_fee_basis === 'mowa-distance' && order.delivery_distance_km ? ` (${order.delivery_distance_km.toFixed(1)} km)` : ' (flat pilot fee)'}
+              {` (${deliveryPricingLabel(order.delivery_fee_basis, order.delivery_distance_km)})`}
             </Text>
             <Text variant='small'>{formatNaira(order.delivery_fee)}</Text>
+          </View>
+        )}
+        {mowaServiceFee > 0 && (
+          <View style={styles.itemRow}>
+            <Text variant='small' color={theme.colors.text.secondary}>
+              MOWA delivery service fee (10%)
+            </Text>
+            <Text variant='small'>{formatNaira(mowaServiceFee)}</Text>
           </View>
         )}
         {(order.paystack_fee_naira ?? 0) > 0 && (
@@ -177,7 +233,7 @@ export const OrderDetailScreen: React.FC = () => {
         ) : null}
         <View style={styles.itemRow}>
           <Text variant='body' style={styles.totalLabel}>
-            Paid into escrow
+            {order.status === 'awaiting-payment' ? 'Escrow hold (not paid yet)' : order.status === 'cancelled' || order.status === 'refunded' ? 'Escrow hold' : 'Paid into escrow'}
           </Text>
           <Text variant='body' color={theme.colors.primary} style={styles.totalValue}>
             {formatNaira(order.total_amount)}
@@ -186,7 +242,7 @@ export const OrderDetailScreen: React.FC = () => {
         {(order.paystack_fee_naira ?? 0) > 0 && (
           <View style={styles.itemRow}>
             <Text variant='small' color={theme.colors.text.secondary}>
-              Total you paid (escrow + processing fee)
+              {order.status === 'awaiting-payment' ? 'Total to pay (escrow + processing fee)' : order.status === 'cancelled' || order.status === 'refunded' ? 'Total (escrow + processing fee)' : 'Total you paid (escrow + processing fee)'}
             </Text>
             <Text variant='small'>{formatNaira(order.total_amount + (order.paystack_fee_naira ?? 0))}</Text>
           </View>
@@ -204,13 +260,45 @@ export const OrderDetailScreen: React.FC = () => {
             This order is not paid yet
           </Text>
           <Text variant='small' color={theme.colors.text.secondary} style={styles.actionBody}>
-            The store will not start preparing until your payment is confirmed in escrow.
+            The store will not start preparing until the backend confirms your payment in escrow.
           </Text>
-          {order.payment_link ? <Button title='Pay into escrow' onPress={handlePayNow} /> : null}
+          {order.delivery_fee_basis === 'mowa-haversine-fallback' ? (
+            <Text variant='small' color={theme.colors.state.error} style={styles.actionBody}>
+              This order was priced with a {deliveryPricingLabel(order.delivery_fee_basis, order.delivery_distance_km)}, not road distance, so its payment page is not opened here.
+            </Text>
+          ) : order.payment_link ? (
+            <Button title='Pay into escrow' onPress={handlePayNow} />
+          ) : null}
+          <Button
+            title={isVerifyingPayment ? 'Checking payment...' : "I've paid — check payment"}
+            onPress={() => void checkPayment(order._id)}
+            loading={isVerifyingPayment}
+            disabled={isVerifyingPayment}
+            variant='secondary'
+          />
+          {paymentVerificationMessage ? (
+            <Text variant='small' color={theme.colors.text.secondary} style={styles.actionBody}>
+              {paymentVerificationMessage}
+            </Text>
+          ) : null}
+          {paymentVerificationError ? (
+            <Text variant='small' color={theme.colors.state.error} style={styles.actionBody}>
+              {paymentVerificationError}
+            </Text>
+          ) : null}
         </View>
       )}
 
-      {order.status !== 'cancelled' && order.status !== 'refunded' && (
+      {order.status === 'admin-review' && (
+        <View style={styles.card}>
+          <Text variant='h3' style={styles.cardTitle}>Under review</Text>
+          <Text variant='small' color={theme.colors.text.secondary}>
+            This order is being reviewed by Paytrume. No automatic refund or payment release has happened — we will update this order once the review is done.
+          </Text>
+        </View>
+      )}
+
+      {order.status !== 'cancelled' && order.status !== 'refunded' && order.status !== 'admin-review' && (
         <View style={styles.card}>
           <Text variant='h3' style={styles.cardTitle}>
             Order progress
@@ -260,7 +348,8 @@ export const OrderDetailScreen: React.FC = () => {
         </View>
       )}
 
-      {canCancel && <Button title='Cancel order (full refund)' onPress={handleCancel} variant='secondary' />}
+      {/* Not "full refund": the Paystack processing fee, when charged, is not refundable. */}
+      {canCancel && <Button title='Cancel order (escrow refund)' onPress={handleCancel} variant='secondary' />}
     </ScrollView>
   );
 };

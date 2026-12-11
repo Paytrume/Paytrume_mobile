@@ -116,7 +116,15 @@ export type MarketplaceOrderStatus =
   | 'complete'
   | 'cancelled'
   | 'refunded'
-  | 'disputed';
+  | 'disputed'
+  | 'admin-review';
+
+/**
+ * How the backend priced delivery. Road distance and the straight-line
+ * haversine fallback are different things and must never share a label;
+ * the flat fallback has no priced distance at all.
+ */
+export type DeliveryFeeBasis = 'mowa-road-distance' | 'mowa-haversine-fallback' | 'fallback-flat';
 
 export interface MarketplaceOrderItem {
   listing_id: string;
@@ -138,13 +146,25 @@ export interface MarketplaceOrder {
   service_fee: number;
   /**
    * Delivery fee in naira — paid by the customer, belongs to the
-   * delivery side (the MOWA gig). Never part of the seller's release
-   * and never commissioned.
+   * delivery side (the MOWA gig); the driver keeps 100% of it. Never
+   * part of the seller's release and never commissioned.
    */
   delivery_fee: number;
-  /** How the fee was priced: real route distance, or the flat fallback. */
-  delivery_fee_basis?: 'mowa-distance' | 'fallback-flat';
-  /** Store → customer distance in km when priced by distance. */
+  /**
+   * MOWA's 10% delivery service fee in naira (Anthony, 2026-12-11),
+   * snapshotted by the server as round(delivery_fee * 0.10) and
+   * charged ON TOP of the delivery fee, like a normal MOWA gig. It
+   * sits INSIDE the escrow hold (total_amount) and in the Paystack
+   * fee base. Absent on orders placed before the field existed —
+   * those were never charged it, so display treats absent as ₦0.
+   */
+  mowa_service_fee?: number | null;
+  /**
+   * How the fee was priced. 'mowa-distance' appears only on older orders
+   * recorded before road and straight-line fallback were distinguished.
+   */
+  delivery_fee_basis?: DeliveryFeeBasis | 'mowa-distance';
+  /** Store → customer km actually priced; null for the flat fee. */
   delivery_distance_km?: number | null;
   /** MOWA delivery booking state for this order, when the handoff is on. */
   mowa?: {
@@ -154,7 +174,11 @@ export interface MarketplaceOrder {
     attempts?: number;
     last_error?: string | null;
   } | null;
-  /** goods_total + service_fee + delivery_fee — the escrow hold. The Paystack fee is NOT in here. */
+  /**
+   * goods_total + service_fee + delivery_fee + mowa_service_fee — the
+   * escrow hold (legacy orders without mowa_service_fee hold only the
+   * first three). The Paystack fee is NOT in here.
+   */
   total_amount: number;
   /**
    * Paystack transaction fee carried by the buyer (Anthony, 2026-12-06),
@@ -221,7 +245,15 @@ export interface MarketplaceConfig {
 /** Delivery-fee quote from POST /marketplace/orders/quote. */
 export interface DeliveryFeeQuote {
   delivery_fee: number;
-  delivery_fee_basis: 'mowa-distance' | 'fallback-flat';
+  /**
+   * Server-quoted MOWA 10% delivery service fee,
+   * round(delivery_fee * 0.10), on top of the delivery fee and inside
+   * the escrow hold. Absent only from a backend that predates the
+   * field — the client then shows what that backend will charge (₦0),
+   * never an invented fee.
+   */
+  mowa_service_fee?: number | null;
+  delivery_fee_basis: DeliveryFeeBasis;
   distance_km: number | null;
   /** Server-quoted buyer-carried Paystack fee, when the cart goods total was sent. */
   paystack_fee_naira?: number | null;
