@@ -10,6 +10,7 @@ import { useCartStore } from '../cart.store';
 import { formatNaira, labelForCategory, priceLabelForListing } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
 import type { MarketplaceListing } from '../marketplace.types';
+import { ServiceBookingCta } from '@/features/services-community/components/ServiceBookingCta';
 
 export const ListingDetailScreen: React.FC = () => {
   const router = useRouter();
@@ -127,7 +128,7 @@ export const ListingDetailScreen: React.FC = () => {
 
       {listing.kind === 'service' ? (
         <View style={styles.footer}>
-          <Button title='Booking opens soon' onPress={() => undefined} disabled style={styles.addButton} />
+          <ServiceBookingCta listingId={listing._id} priceModel={listing.price_model} style={styles.addButton} />
         </View>
       ) : (
       <View style={styles.footer}>
