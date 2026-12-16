@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { Link2, User, LayoutDashboard, Clock3, Store, Wrench } from 'lucide-react-native';
 import { FloatingActionButton } from '../../components/ui/FloatingActionButton';
 import { theme } from '../../theme';
+import { MoeHost } from '../../features/moe/MoeHost';
 
 export default function TabsLayout() {
   return (
@@ -57,6 +58,10 @@ export default function TabsLayout() {
 
       {/* FAB only shows within tabs layout */}
       <FloatingActionButton />
+      {/* Moe: OFF unless EXPO_PUBLIC_VOICE_ASSISTANT_ENABLED is exactly
+          'true', and hidden until the authenticated backend returns a
+          valid multi-capability set. Nothing is guessed in the app. */}
+      <MoeHost />
     </View>
   );
 }

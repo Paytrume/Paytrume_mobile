@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ScrollView, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
@@ -7,6 +7,7 @@ import { theme } from '@/theme';
 import { page, ProviderCard, StateView, useLoad } from '../components/Shared';
 import { fetchProviders, fetchServicesConfig } from '../services-community.api';
 import { BOOKING_NOT_OPEN_COPY, bookingGate, communityOpen, incentiveSummaryLines, pilotSummaryCopy, visibleTrades } from '../services-community.helpers';
+import { MoeTarget, useMoeList } from '@/features/moe/MoeTarget';
 
 /**
  * Services home: home trades only, exactly the server's active_trades
@@ -19,6 +20,15 @@ export const ServicesHomeScreen: React.FC = () => {
   const [trade, setTrade] = useState<string | undefined>();
   const base = useLoad(async () => { const config = await fetchServicesConfig(); return { config, trades: visibleTrades(config.active_trades) }; }, []);
   const providers = useLoad(() => fetchProviders(trade), [trade]);
+  // Moe (flag off = no-op): provider rows only when really loaded + scroll.
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollOffset = useRef(0);
+  const providerRows = providers.state.kind === 'ready' ? providers.state.data : [];
+  useMoeList(
+    providerRows.map((pr) => ({ id: pr.id, onTap: () => router.push({ pathname: '/services-provider', params: { id: pr.id } }) })),
+    (d) => { scrollOffset.current = Math.max(0, scrollOffset.current + (d === 'down' ? 600 : -600));
+      scrollRef.current?.scrollTo({ y: scrollOffset.current, animated: true }); },
+  );
 
   if (base.state.kind !== 'ready') return <View style={[page.container, page.content]}><StateView state={base.state} onRetry={base.reload} /></View>;
   const { config, trades } = base.state.data;
@@ -34,7 +44,7 @@ export const ServicesHomeScreen: React.FC = () => {
   const incentives = incentiveSummaryLines(config);
 
   return (
-    <ScrollView style={page.container} contentContainerStyle={page.content}>
+    <ScrollView ref={scrollRef} onScroll={(e) => { scrollOffset.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={100} style={page.container} contentContainerStyle={page.content}>
       <Text variant='body' color={theme.colors.text.secondary}>
         Book verified home trades. You pay into Paytrume escrow first; a release is recorded only after you confirm the work.
       </Text>
@@ -47,9 +57,9 @@ export const ServicesHomeScreen: React.FC = () => {
         </View>
       ) : null}
       <View style={page.row}>
-        <Button title='My bookings' variant='secondary' onPress={() => router.push('/services-bookings')} />
-        {communityOpen(config) ? <Button title='Craftsman community' variant='secondary' onPress={() => router.push('/community')} /> : null}
-        <Button title='Work on Paytrume' variant='secondary' onPress={() => router.push('/services-onboarding')} />
+        <MoeTarget id='my-bookings' onTap={() => router.push('/services-bookings')}><Button title='My bookings' variant='secondary' onPress={() => router.push('/services-bookings')} /></MoeTarget>
+        {communityOpen(config) ? <MoeTarget id='craftsman-community' onTap={() => router.push('/community')}><Button title='Craftsman community' variant='secondary' onPress={() => router.push('/community')} /></MoeTarget> : null}
+        <MoeTarget id='work-on-paytrume' onTap={() => router.push('/services-onboarding')}><Button title='Work on Paytrume' variant='secondary' onPress={() => router.push('/services-onboarding')} /></MoeTarget>
       </View>
 
       {trades.length === 0 ? (
@@ -58,9 +68,9 @@ export const ServicesHomeScreen: React.FC = () => {
         <>
           <Text variant='h3'>Home trades</Text>
           <View style={page.row}>
-            <TouchableOpacity style={[page.chip, !trade && page.chipActive]} onPress={() => setTrade(undefined)}>
+            <MoeTarget id='services-all' onTap={() => setTrade(undefined)}><TouchableOpacity style={[page.chip, !trade && page.chipActive]} onPress={() => setTrade(undefined)}>
               <Text variant='small' color={!trade ? theme.colors.white : theme.colors.text.primary}>All</Text>
-            </TouchableOpacity>
+            </TouchableOpacity></MoeTarget>
             {trades.map((c) => (
               <TouchableOpacity key={c.id} style={[page.chip, trade === c.id && page.chipActive]} onPress={() => setTrade(c.id)}>
                 <Text variant='small' color={trade === c.id ? theme.colors.white : theme.colors.text.primary}>{c.label} ({c.verified_provider_count})</Text>

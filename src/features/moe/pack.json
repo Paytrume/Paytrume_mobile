@@ -1,0 +1,1339 @@
+{
+  "app": "paytrume",
+  "source": "Read-only scan 2026-12-15: ~/workspace/paytrume/ios-bundle-work/src/ (base expo-router) + ~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/ (services/community). Dynamic visible labels recorded without amount (e.g. 'Pay <total>', 'Add to cart — <amount>', 'Send quote — <amount>'). Money=true is confirm-only per PLAN.md. Handler null = no-op/disabled/local input in source.",
+  "elements": [
+    {
+      "id": "tab-dashboard",
+      "label": "Dashboard",
+      "synonyms": [
+        "home"
+      ],
+      "screen": "tabs",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(tabs)",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/(tabs)/_layout.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "tab-shop",
+      "label": "Shop",
+      "synonyms": [
+        "marketplace",
+        "products"
+      ],
+      "screen": "tabs",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(tabs)/marketplace",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/(tabs)/_layout.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "tab-links",
+      "label": "Links",
+      "synonyms": [
+        "payment links"
+      ],
+      "screen": "tabs",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(tabs)/links",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/(tabs)/_layout.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "tab-history",
+      "label": "History",
+      "synonyms": [],
+      "screen": "tabs",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(tabs)/history",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/(tabs)/_layout.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "tab-profile",
+      "label": "Profile",
+      "synonyms": [
+        "my profile",
+        "account"
+      ],
+      "screen": "tabs",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(tabs)/profile",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/(tabs)/_layout.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "tab-services",
+      "label": "Services",
+      "synonyms": [
+        "home trades",
+        "trades"
+      ],
+      "screen": "tabs",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(tabs)/services",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/app/(tabs)/services.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "notifications",
+      "label": "Notifications",
+      "synonyms": [
+        "alerts"
+      ],
+      "screen": "dashboard",
+      "type": "navigate",
+      "money": false,
+      "handler": "/notifications",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/notifications.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "notifications-unread",
+      "label": "Unread",
+      "synonyms": [],
+      "screen": "notifications",
+      "type": "action",
+      "money": false,
+      "handler": "setTab('unread')",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/notifications.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "create-link",
+      "label": "Create Link",
+      "synonyms": [],
+      "screen": "dashboard",
+      "type": "navigate",
+      "money": false,
+      "handler": "/create-link",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/(tabs)/index.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "receive-item",
+      "label": "Receive Item",
+      "synonyms": [],
+      "screen": "dashboard",
+      "type": "navigate",
+      "money": false,
+      "handler": "/receive-item",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/(tabs)/index.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "share-links",
+      "label": "Share Links",
+      "synonyms": [],
+      "screen": "dashboard",
+      "type": "navigate",
+      "money": false,
+      "handler": "/all-links",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/(tabs)/index.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "support",
+      "label": "Support",
+      "synonyms": [
+        "help"
+      ],
+      "screen": "dashboard",
+      "type": "action",
+      "money": false,
+      "handler": null,
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/(tabs)/index.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "list-a-product",
+      "label": "List a Product",
+      "synonyms": [],
+      "screen": "dashboard",
+      "type": "navigate",
+      "money": false,
+      "handler": "/create-listing?kind=product",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/(tabs)/index.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "list-a-service",
+      "label": "List a Service",
+      "synonyms": [],
+      "screen": "dashboard",
+      "type": "navigate",
+      "money": false,
+      "handler": "/create-listing?kind=service",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/(tabs)/index.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "shop-search",
+      "label": "Search products or stores",
+      "synonyms": [
+        "search shop",
+        "find product",
+        "find store"
+      ],
+      "screen": "shop",
+      "type": "action",
+      "money": false,
+      "handler": null,
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/MarketplaceHomeScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "shop-all",
+      "label": "All",
+      "synonyms": [
+        "all categories"
+      ],
+      "screen": "shop",
+      "type": "action",
+      "money": false,
+      "handler": null,
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/MarketplaceHomeScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "cart",
+      "label": "Cart",
+      "synonyms": [
+        "my cart",
+        "basket"
+      ],
+      "screen": "shop",
+      "type": "navigate",
+      "money": false,
+      "handler": "/marketplace-cart",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/marketplace-cart.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "my-orders",
+      "label": "My orders",
+      "synonyms": [
+        "orders",
+        "track order"
+      ],
+      "screen": "shop",
+      "type": "navigate",
+      "money": false,
+      "handler": "/marketplace-orders",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/MarketplaceHomeScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "sell-on-paytrume",
+      "label": "Sell on Paytrume",
+      "synonyms": [
+        "my store",
+        "seller"
+      ],
+      "screen": "shop",
+      "type": "navigate",
+      "money": false,
+      "handler": "/marketplace-seller",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/MarketplaceHomeScreen.tsx",
+      "capabilities": [
+        "verified",
+        "store_owner"
+      ]
+    },
+    {
+      "id": "listing-card",
+      "label": "Item details",
+      "synonyms": [
+        "open item",
+        "open product"
+      ],
+      "screen": "shop",
+      "type": "navigate",
+      "money": false,
+      "handler": "/marketplace-listing?id=<listing_id>",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/marketplace-listing.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "store-card",
+      "label": "Store",
+      "synonyms": [
+        "open store"
+      ],
+      "screen": "shop",
+      "type": "navigate",
+      "money": false,
+      "handler": "/marketplace-store?id=<store_id>",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/marketplace-store.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "add-to-cart",
+      "label": "Add to cart",
+      "synonyms": [
+        "add item"
+      ],
+      "screen": "item-details",
+      "type": "action",
+      "money": false,
+      "handler": "handleAddToCart",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/ListingDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "booking-opens-soon",
+      "label": "Booking opens soon",
+      "synonyms": [],
+      "screen": "item-details",
+      "type": "action",
+      "money": false,
+      "handler": null,
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/ListingDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "browse-shop",
+      "label": "Browse the Shop",
+      "synonyms": [],
+      "screen": "cart",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(tabs)/marketplace",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/CartScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "cart-pay",
+      "label": "Pay",
+      "synonyms": [
+        "checkout",
+        "pay now",
+        "checkout and pay"
+      ],
+      "screen": "cart",
+      "type": "money",
+      "money": true,
+      "handler": "handleCheckout",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/CartScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "order-details",
+      "label": "Order details",
+      "synonyms": [
+        "open order"
+      ],
+      "screen": "my-orders",
+      "type": "navigate",
+      "money": false,
+      "handler": "/marketplace-order?id=<order_id>",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/marketplace-order.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "order-pay-escrow",
+      "label": "Pay into escrow",
+      "synonyms": [
+        "pay escrow"
+      ],
+      "screen": "order-details",
+      "type": "money",
+      "money": true,
+      "handler": "handlePayNow",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/OrderDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "order-check-payment",
+      "label": "I've paid — check payment",
+      "synonyms": [
+        "check payment"
+      ],
+      "screen": "order-details",
+      "type": "action",
+      "money": false,
+      "handler": "verify payment (OrderDetailScreen)",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/OrderDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "confirm-release",
+      "label": "Confirm & release payment",
+      "synonyms": [
+        "release escrow",
+        "confirm delivery"
+      ],
+      "screen": "order-details",
+      "type": "money",
+      "money": true,
+      "handler": "handleConfirm",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/OrderDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "open-dispute",
+      "label": "Open dispute",
+      "synonyms": [
+        "dispute",
+        "something wrong"
+      ],
+      "screen": "order-details",
+      "type": "action",
+      "money": false,
+      "handler": "handleDispute",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/OrderDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "cancel-order-refund",
+      "label": "Cancel order (escrow refund)",
+      "synonyms": [
+        "cancel order",
+        "refund"
+      ],
+      "screen": "order-details",
+      "type": "money",
+      "money": true,
+      "handler": "handleCancel",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/OrderDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "submit-store",
+      "label": "Submit store for approval",
+      "synonyms": [],
+      "screen": "sell-on-paytrume",
+      "type": "action",
+      "money": false,
+      "handler": "handleCreateStore",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/SellerMarketplaceScreen.tsx",
+      "capabilities": [
+        "verified"
+      ]
+    },
+    {
+      "id": "accept-order",
+      "label": "Accept order",
+      "synonyms": [],
+      "screen": "sell-on-paytrume",
+      "type": "action",
+      "money": false,
+      "handler": "handleOrderAction: accept",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/SellerMarketplaceScreen.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "start-preparing",
+      "label": "Start preparing",
+      "synonyms": [],
+      "screen": "sell-on-paytrume",
+      "type": "action",
+      "money": false,
+      "handler": "handleOrderAction: prepare",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/SellerMarketplaceScreen.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "mark-ready",
+      "label": "Mark ready for pickup",
+      "synonyms": [],
+      "screen": "sell-on-paytrume",
+      "type": "action",
+      "money": false,
+      "handler": "handleOrderAction: ready",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/SellerMarketplaceScreen.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "hand-to-driver",
+      "label": "Hand to driver (picked up)",
+      "synonyms": [],
+      "screen": "sell-on-paytrume",
+      "type": "action",
+      "money": false,
+      "handler": "handleOrderAction: picked-up",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/SellerMarketplaceScreen.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "mark-delivered",
+      "label": "Mark delivered",
+      "synonyms": [],
+      "screen": "sell-on-paytrume",
+      "type": "action",
+      "money": false,
+      "handler": "handleOrderAction: delivered",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/SellerMarketplaceScreen.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "retry-delivery",
+      "label": "Retry delivery booking",
+      "synonyms": [],
+      "screen": "sell-on-paytrume",
+      "type": "action",
+      "money": false,
+      "handler": "handleRetryMowaGig",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/SellerMarketplaceScreen.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "add-item",
+      "label": "Add item",
+      "synonyms": [],
+      "screen": "sell-on-paytrume",
+      "type": "action",
+      "money": false,
+      "handler": "handleCreateListing",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/SellerMarketplaceScreen.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "remove-item",
+      "label": "Remove",
+      "synonyms": [],
+      "screen": "sell-on-paytrume",
+      "type": "action",
+      "money": false,
+      "handler": "remove listing (SellerMarketplaceScreen)",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/SellerMarketplaceScreen.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "create-my-store",
+      "label": "Create my store",
+      "synonyms": [],
+      "screen": "create-listing",
+      "type": "navigate",
+      "money": false,
+      "handler": "/marketplace-seller",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/ListingFormScreen.tsx",
+      "capabilities": [
+        "verified"
+      ]
+    },
+    {
+      "id": "list-product-submit",
+      "label": "List product",
+      "synonyms": [],
+      "screen": "create-listing",
+      "type": "action",
+      "money": false,
+      "handler": "submit listing (ListingFormScreen)",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/ListingFormScreen.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "list-service-submit",
+      "label": "List service",
+      "synonyms": [],
+      "screen": "create-listing",
+      "type": "action",
+      "money": false,
+      "handler": "submit listing (ListingFormScreen)",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/marketplace/screens/ListingFormScreen.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "wallet",
+      "label": "Wallet",
+      "synonyms": [],
+      "screen": "dashboard",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(wallet)/recent-transactions",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/(wallet)/recent-transactions.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "request-withdrawal",
+      "label": "Request withdrawal",
+      "synonyms": [
+        "payout",
+        "withdraw"
+      ],
+      "screen": "wallet",
+      "type": "money",
+      "money": true,
+      "handler": "/payout",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/home/screens/WalletScreen.tsx",
+      "capabilities": [
+        "seller",
+        "provider"
+      ]
+    },
+    {
+      "id": "manage-accounts",
+      "label": "Manage accounts",
+      "synonyms": [],
+      "screen": "wallet",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(profile)/payment-methods",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/home/screens/WalletScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "wallet-see-all",
+      "label": "See all",
+      "synonyms": [
+        "wallet history"
+      ],
+      "screen": "wallet",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(wallet)/all-transactions",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/home/screens/WalletScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "add-bank",
+      "label": "Add a bank account",
+      "synonyms": [],
+      "screen": "payout",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(profile)/payment-methods",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/payout.tsx",
+      "capabilities": [
+        "seller",
+        "provider"
+      ]
+    },
+    {
+      "id": "payout-send-code",
+      "label": "Send Code",
+      "synonyms": [],
+      "screen": "payout",
+      "type": "money",
+      "money": true,
+      "handler": "payout confirmation code (payout.tsx)",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/payout.tsx",
+      "capabilities": [
+        "seller",
+        "provider"
+      ]
+    },
+    {
+      "id": "confirm-withdrawal",
+      "label": "Confirm Withdrawal",
+      "synonyms": [
+        "withdraw money"
+      ],
+      "screen": "payout",
+      "type": "money",
+      "money": true,
+      "handler": "confirm withdrawal (payout.tsx)",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/payout.tsx",
+      "capabilities": [
+        "seller",
+        "provider"
+      ]
+    },
+    {
+      "id": "personal-information",
+      "label": "Personal Information",
+      "synonyms": [],
+      "screen": "profile",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(profile)/profile-edit",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/profile/components/ProfileScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "verification",
+      "label": "Verification",
+      "synonyms": [
+        "kyc"
+      ],
+      "screen": "profile",
+      "type": "action",
+      "money": false,
+      "handler": "handleVerifyKYC",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/profile/components/ProfileScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "business-profile",
+      "label": "Business profile",
+      "synonyms": [],
+      "screen": "profile",
+      "type": "action",
+      "money": false,
+      "handler": null,
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/profile/components/ProfileScreen.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "payment-methods",
+      "label": "Payment Methods",
+      "synonyms": [
+        "bank accounts"
+      ],
+      "screen": "profile",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(profile)/payment-methods",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/profile/components/ProfileScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "security-settings",
+      "label": "Security Settings",
+      "synonyms": [],
+      "screen": "profile",
+      "type": "navigate",
+      "money": false,
+      "handler": "/(profile)/security-settings",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/profile/components/ProfileScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "logout",
+      "label": "Logout",
+      "synonyms": [
+        "log out"
+      ],
+      "screen": "profile",
+      "type": "action",
+      "money": false,
+      "handler": "handleLogout",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/features/profile/components/ProfileScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "collect-in-person",
+      "label": "Collect in person",
+      "synonyms": [
+        "tap to pay"
+      ],
+      "screen": "tap-to-pay",
+      "type": "money",
+      "money": true,
+      "handler": "/tap-to-pay",
+      "sourceRef": "~/workspace/paytrume/ios-bundle-work/src/app/tap-to-pay.tsx",
+      "capabilities": [
+        "seller"
+      ]
+    },
+    {
+      "id": "services-all",
+      "label": "All",
+      "synonyms": [
+        "all trades"
+      ],
+      "screen": "services",
+      "type": "action",
+      "money": false,
+      "handler": null,
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/ServicesHomeScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "my-bookings",
+      "label": "My bookings",
+      "synonyms": [
+        "bookings"
+      ],
+      "screen": "services",
+      "type": "navigate",
+      "money": false,
+      "handler": "/services-bookings",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/ServicesHomeScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "craftsman-community",
+      "label": "Craftsman community",
+      "synonyms": [
+        "community"
+      ],
+      "screen": "services",
+      "type": "navigate",
+      "money": false,
+      "handler": "/community",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/ServicesHomeScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "work-on-paytrume",
+      "label": "Work on Paytrume",
+      "synonyms": [
+        "become a provider"
+      ],
+      "screen": "services",
+      "type": "navigate",
+      "money": false,
+      "handler": "/services-onboarding",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/ServicesHomeScreen.tsx",
+      "capabilities": [
+        "verified",
+        "provider_profile"
+      ]
+    },
+    {
+      "id": "provider",
+      "label": "Provider",
+      "synonyms": [
+        "open provider"
+      ],
+      "screen": "services",
+      "type": "navigate",
+      "money": false,
+      "handler": "/services-provider?id=<provider_id>",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/app/services-provider.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "book-this-service",
+      "label": "Book this service",
+      "synonyms": [],
+      "screen": "provider",
+      "type": "navigate",
+      "money": false,
+      "handler": "/services-book?provider_id=<id>&offering_id=<id>",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/ProviderProfileScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "request-a-quote",
+      "label": "Request a quote",
+      "synonyms": [],
+      "screen": "provider",
+      "type": "navigate",
+      "money": false,
+      "handler": "/services-book?provider_id=<id>&offering_id=<id>",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/ProviderProfileScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "provider-message",
+      "label": "Message in app",
+      "synonyms": [
+        "message provider"
+      ],
+      "screen": "provider",
+      "type": "navigate",
+      "money": false,
+      "handler": "/community-messages?user_id=<id>",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/ProviderProfileScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "provider-follow",
+      "label": "Follow",
+      "synonyms": [],
+      "screen": "provider",
+      "type": "action",
+      "money": false,
+      "handler": "setFollowing",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/ProviderProfileScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "provider-block",
+      "label": "Block",
+      "synonyms": [],
+      "screen": "provider",
+      "type": "action",
+      "money": false,
+      "handler": "setBlocked",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/ProviderProfileScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "create-booking",
+      "label": "Create booking",
+      "synonyms": [],
+      "screen": "book-a-service",
+      "type": "action",
+      "money": false,
+      "handler": "submit (BookingCreateScreen)",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingCreateScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "request-quote-submit",
+      "label": "Request quote",
+      "synonyms": [],
+      "screen": "book-a-service",
+      "type": "action",
+      "money": false,
+      "handler": "submit (BookingCreateScreen)",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingCreateScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "booking-details",
+      "label": "Booking details",
+      "synonyms": [
+        "open booking"
+      ],
+      "screen": "my-bookings",
+      "type": "navigate",
+      "money": false,
+      "handler": "/services-booking?id=<booking_id>",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/app/services-booking.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "send-quote",
+      "label": "Send quote",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "action",
+      "money": false,
+      "handler": "send quote (BookingDetailScreen)",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "provider"
+      ]
+    },
+    {
+      "id": "add-stage",
+      "label": "Add stage",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "action",
+      "money": false,
+      "handler": "setStages",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "provider"
+      ]
+    },
+    {
+      "id": "remove-last-stage",
+      "label": "Remove last stage",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "action",
+      "money": false,
+      "handler": "setStages",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "provider"
+      ]
+    },
+    {
+      "id": "accept-quote",
+      "label": "Accept quote",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "action",
+      "money": false,
+      "handler": "acceptQuote",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "decline-quote",
+      "label": "Decline",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "action",
+      "money": false,
+      "handler": "declineQuote",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "booking-pay-escrow",
+      "label": "Pay into escrow",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "money",
+      "money": true,
+      "handler": "pay into escrow (BookingDetailScreen)",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "refresh-payment",
+      "label": "Refresh payment status",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "action",
+      "money": false,
+      "handler": "verifyBookingPayment",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "start-work",
+      "label": "Start work",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "action",
+      "money": false,
+      "handler": "providerStartWork",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "provider"
+      ]
+    },
+    {
+      "id": "mark-stage-done",
+      "label": "Mark stage done",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "action",
+      "money": false,
+      "handler": "providerStageDone",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "provider"
+      ]
+    },
+    {
+      "id": "confirm-stage",
+      "label": "Confirm this stage",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "money",
+      "money": true,
+      "handler": "confirm stage release (BookingDetailScreen)",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "mark-work-done",
+      "label": "Mark work done",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "action",
+      "money": false,
+      "handler": "providerWorkDone",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "provider"
+      ]
+    },
+    {
+      "id": "confirm-work-done",
+      "label": "Confirm work is done",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "money",
+      "money": true,
+      "handler": "confirm final release (BookingDetailScreen)",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "booking-open-dispute",
+      "label": "Open a dispute",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "action",
+      "money": false,
+      "handler": "setShowDispute(true)",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "send-dispute",
+      "label": "Send dispute",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "action",
+      "money": false,
+      "handler": "disputeBooking",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "cancel-booking",
+      "label": "Cancel booking",
+      "synonyms": [],
+      "screen": "booking-details",
+      "type": "money",
+      "money": true,
+      "handler": "cancel booking (BookingDetailScreen)",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/BookingDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "post-your-work",
+      "label": "Post your work",
+      "synonyms": [],
+      "screen": "community",
+      "type": "navigate",
+      "money": false,
+      "handler": "/community-create-post",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/CommunityFeedScreen.tsx",
+      "capabilities": [
+        "seller",
+        "provider"
+      ]
+    },
+    {
+      "id": "messages",
+      "label": "Messages",
+      "synonyms": [],
+      "screen": "community",
+      "type": "navigate",
+      "money": false,
+      "handler": "/community-messages",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/CommunityFeedScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "community-post",
+      "label": "Post",
+      "synonyms": [
+        "open post"
+      ],
+      "screen": "community",
+      "type": "navigate",
+      "money": false,
+      "handler": "/community-post?id=<post_id>",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/app/community-post.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "see-it-in-shop",
+      "label": "See it in Shop",
+      "synonyms": [],
+      "screen": "post",
+      "type": "navigate",
+      "money": false,
+      "handler": "/marketplace-listing?id=<listing_id>",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/PostDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "see-provider",
+      "label": "See provider",
+      "synonyms": [],
+      "screen": "post",
+      "type": "navigate",
+      "money": false,
+      "handler": "/services-provider?id=<provider_id>",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/PostDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "post-message",
+      "label": "Message in app",
+      "synonyms": [],
+      "screen": "post",
+      "type": "navigate",
+      "money": false,
+      "handler": "/community-messages?user_id=<id>",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/PostDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "comment",
+      "label": "Comment",
+      "synonyms": [],
+      "screen": "post",
+      "type": "action",
+      "money": false,
+      "handler": "comment (PostDetailScreen)",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/PostDetailScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "report",
+      "label": "Report",
+      "synonyms": [],
+      "screen": "post",
+      "type": "action",
+      "money": false,
+      "handler": "report (Shared.tsx)",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/components/Shared.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "create-post-submit",
+      "label": "Post",
+      "synonyms": [],
+      "screen": "post-your-work",
+      "type": "action",
+      "money": false,
+      "handler": "submit (CreatePostScreen)",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/CreatePostScreen.tsx",
+      "capabilities": [
+        "seller",
+        "provider"
+      ]
+    },
+    {
+      "id": "send-message",
+      "label": "Send",
+      "synonyms": [],
+      "screen": "messages",
+      "type": "action",
+      "money": false,
+      "handler": "send message (MessagesScreen)",
+      "sourceRef": "~/workspace/paytrume/hidden_files/services-community-integration-2026-12-15/mobile-changeset/src/features/services-community/screens/MessagesScreen.tsx",
+      "capabilities": [
+        "buyer"
+      ]
+    }
+  ],
+  "capabilities": "Anthony approved 2026-12-15: multi-capability, any-of per element. buyer always for an authenticated account; verified=accountVerified onboarding; store_owner=own store recognised status (view); seller=own store approved only; provider_profile=own provider profile recognised state; provider=own provider verified only. Unknown/missing grants nothing extra. Money/payout highlight/confirm-only, voice yes never moves money. Retagged all 95 curated elements; unregistered screen refs still fail NOT_WIRED, 95 is not full tappable coverage."
+}

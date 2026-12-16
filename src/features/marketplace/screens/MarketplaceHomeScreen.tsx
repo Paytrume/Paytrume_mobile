@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Package, Search, ShoppingCart, Store as StoreIcon } from 'lucide-react-native';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
 import { theme } from '@/theme';
@@ -10,6 +10,7 @@ import { StoreStripCard } from '../components/StoreStripCard';
 import { enabledCategories, labelForCategory } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
 import type { MarketplaceCategoryId, MarketplaceListing, MarketplaceStore } from '../marketplace.types';
+import { MoeTarget, useMoeList } from '@/features/moe/MoeTarget';
 
 export const MarketplaceHomeScreen: React.FC = () => {
   const router = useRouter();
@@ -36,6 +37,14 @@ export const MarketplaceHomeScreen: React.FC = () => {
   const openListing = (listing: MarketplaceListing) => router.push({ pathname: '/marketplace-listing', params: { id: listing._id } });
   const openStore = (store: MarketplaceStore) => router.push({ pathname: '/marketplace-store', params: { id: store._id } });
   const openListingStore = (listing: MarketplaceListing) => router.push({ pathname: '/marketplace-store', params: { id: listing.store_id } });
+  // Moe (flag off = no-op): listing rows in data order + list scroll, focused only.
+  const listRef = useRef<FlatList<MarketplaceListing>>(null);
+  const scrollOffset = useRef(0);
+  useMoeList(
+    listings.map((l) => ({ id: l._id, onTap: () => openListing(l) })),
+    (d) => { scrollOffset.current = Math.max(0, scrollOffset.current + (d === 'down' ? 600 : -600));
+      listRef.current?.scrollToOffset({ offset: scrollOffset.current, animated: true }); },
+  );
 
   /**
    * One search, two kinds of result (homepage spec, Dec 8, 2026):
@@ -76,7 +85,7 @@ export const MarketplaceHomeScreen: React.FC = () => {
           <Search size={18} color={theme.colors.text.tertiary} />
           <TextInput value={search} onChangeText={setSearch} placeholder='Search products or stores' placeholderTextColor={theme.colors.text.tertiary} style={styles.searchInput} autoCapitalize='none' />
         </View>
-        <TouchableOpacity style={styles.iconButton} onPress={() => router.push('/marketplace-cart')}>
+        <MoeTarget id='cart' onTap={() => router.push('/marketplace-cart')}><TouchableOpacity style={styles.iconButton} onPress={() => router.push('/marketplace-cart')}>
           <ShoppingCart size={22} color={theme.colors.primary} />
           {cartCount > 0 && (
             <View style={styles.badge}>
@@ -85,30 +94,30 @@ export const MarketplaceHomeScreen: React.FC = () => {
               </Text>
             </View>
           )}
-        </TouchableOpacity>
+        </TouchableOpacity></MoeTarget>
       </View>
 
       <View style={styles.quickLinks}>
-        <TouchableOpacity style={styles.quickLink} onPress={() => router.push('/marketplace-orders')}>
+        <MoeTarget id='my-orders' onTap={() => router.push('/marketplace-orders')}><TouchableOpacity style={styles.quickLink} onPress={() => router.push('/marketplace-orders')}>
           <Package size={16} color={theme.colors.primary} />
           <Text variant='small' color={theme.colors.primary} style={styles.quickLinkText}>
             My orders
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.quickLink} onPress={() => router.push('/marketplace-seller')}>
+        </TouchableOpacity></MoeTarget>
+        <MoeTarget id='sell-on-paytrume' onTap={() => router.push('/marketplace-seller')}><TouchableOpacity style={styles.quickLink} onPress={() => router.push('/marketplace-seller')}>
           <StoreIcon size={16} color={theme.colors.primary} />
           <Text variant='small' color={theme.colors.primary} style={styles.quickLinkText}>
             Sell on Paytrume
           </Text>
-        </TouchableOpacity>
+        </TouchableOpacity></MoeTarget>
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsRow} contentContainerStyle={styles.chipsContent}>
-        <TouchableOpacity style={[styles.chip, category === null && styles.chipActive]} onPress={() => setCategory(null)}>
+        <MoeTarget id='shop-all' onTap={() => setCategory(null)}><TouchableOpacity style={[styles.chip, category === null && styles.chipActive]} onPress={() => setCategory(null)}>
           <Text variant='small' color={category === null ? '#fff' : theme.colors.text.primary} style={styles.chipText}>
             All
           </Text>
-        </TouchableOpacity>
+        </TouchableOpacity></MoeTarget>
         {enabledCategories(config).map((c) => (
           <TouchableOpacity key={c.id} style={[styles.chip, category === c.id && styles.chipActive]} onPress={() => setCategory(category === c.id ? null : c.id)}>
             <Text variant='small' color={category === c.id ? '#fff' : theme.colors.text.primary} style={styles.chipText}>
@@ -124,6 +133,9 @@ export const MarketplaceHomeScreen: React.FC = () => {
         </View>
       ) : (
         <FlatList
+          ref={listRef}
+          onScroll={(e) => { scrollOffset.current = e.nativeEvent.contentOffset.y; }}
+          scrollEventThrottle={100}
           data={listings}
           keyExtractor={(item) => item._id}
           numColumns={2}

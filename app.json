@@ -13,7 +13,8 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "Paytrume uses your camera to take photos for identity verification, product listings, and delivery proof.",
-        "NSPhotoLibraryUsageDescription": "Paytrume uses your photo library so you can upload photos for identity verification, product listings, and delivery proof."
+        "NSPhotoLibraryUsageDescription": "Paytrume uses your photo library so you can upload photos for identity verification, product listings, and delivery proof.",
+        "NSMicrophoneUsageDescription": "Paytrume uses your microphone only when you tap Moe, the voice assistant, so it can understand a short command. Recordings are not kept."
       },
       "buildNumber": "1",
       "supportsTablet": false
@@ -26,7 +27,10 @@
         "monochromeImage": "./assets/images/logo.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.paytrume.app"
+      "package": "com.paytrume.app",
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "output": "static",
@@ -78,7 +82,15 @@
         }
       ],
       "./plugins/with-kotlin-version.js",
-      "./plugins/with-gradle-memory.js"
+      "./plugins/with-gradle-memory.js",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Paytrume uses your microphone only when you tap Moe, the voice assistant, so it can understand a short command. Recordings are not kept.",
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
