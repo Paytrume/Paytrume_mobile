@@ -1,8 +1,11 @@
 // Real Expo wiring for audio.js — staged, NOT phone-proven.
-// Paytrume is Expo ~56.0.9. Installed in staging 2026-12-16 with
-// `expo install expo-audio expo-file-system` (SDK 56 compatible):
-// expo-audio ~56.0.13 and expo-file-system ~56.0.11, recorded in
-// package.json and package-lock.json. expo-audio is hook-first:
+// Paytrume is Expo ~56.0.9 (expo-modules-core 56.0.15). expo-audio
+// 56.0.11 and expo-file-system 56.0.7 are pinned EXACTLY to the versions
+// bundled with expo 56.0.9: the newer expo-file-system 56.0.11 prebuilt
+// iOS framework references ExpoModulesCore symbols core 56.0.15 does not
+// have, which killed builds 16/17 at launch (DYLD symbol missing). Only
+// unpin in a coordinated Expo SDK patch upgrade that moves core too.
+// expo-audio is hook-first:
 // useAudioRecorder(RecordingPresets
 // .HIGH_QUALITY) = .m4a AAC, which Google STT V2 autoDecodingConfig lists
 // as M4A_AAC (docs checked 2026-12-15; still unproven with a real clip).
