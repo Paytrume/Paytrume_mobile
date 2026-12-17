@@ -3,7 +3,15 @@ import { View, StyleSheet } from 'react-native';
 import { Link2, User, LayoutDashboard, Clock3, Store, Wrench } from 'lucide-react-native';
 import { FloatingActionButton } from '../../components/ui/FloatingActionButton';
 import { theme } from '../../theme';
-import { MoeHost } from '../../features/moe/MoeHost';
+// Moe must NOT be imported statically: MoeHost -> useMoeAudio ->
+// expo-audio evaluates requireNativeModule('ExpoAudio') (and expo-asset)
+// at module load, BEFORE any flag check, so a native-module problem
+// crashes startup even with Moe off (build 16). Config is pure JS;
+// the host is required only when the flag is exactly 'true'.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { MOE } = require('../../features/moe/config');
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const MoeHost = MOE.enabled ? require('../../features/moe/MoeHost').MoeHost : null;
 
 export default function TabsLayout() {
   return (
@@ -61,7 +69,7 @@ export default function TabsLayout() {
       {/* Moe: OFF unless EXPO_PUBLIC_VOICE_ASSISTANT_ENABLED is exactly
           'true', and hidden until the authenticated backend returns a
           valid multi-capability set. Nothing is guessed in the app. */}
-      <MoeHost />
+      {MoeHost ? <MoeHost /> : null}
     </View>
   );
 }
