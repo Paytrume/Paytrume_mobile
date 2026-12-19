@@ -1,4 +1,5 @@
 import { usePayout } from '@/hooks/use-payout';
+import { useSettings } from '@/hooks/use-settings';
 import { theme } from '@/theme';
 import { Stack, useRouter } from 'expo-router';
 import { Check, ChevronLeft } from 'lucide-react-native';
@@ -18,9 +19,30 @@ const getErrorMessage = (err: unknown, fallback: string): string => {
   return fallback;
 };
 
+const getErrorStatus = (err: unknown): number | undefined => {
+  const status = (err as any)?.response?.status;
+  return typeof status === 'number' ? status : undefined;
+};
+
+// The payout endpoint answers 401 with data.mfa_required when the account
+// has two-factor authentication enabled but no (valid) mfa_code was sent.
+const isMfaRequiredError = (err: unknown): boolean => !!(err as any)?.response?.data?.data?.mfa_required;
+
+// Honest failure text for this screen. The server's MFA endpoints fail
+// closed with 503 while no field-encryption key is configured on it, so a
+// 503 must read as "verification is not available yet" — never as success
+// and never as a vague failure the user cannot act on.
+const getServerErrorMessage = (err: unknown, fallback: string): string => {
+  if (getErrorStatus(err) === 503) {
+    return 'Payout verification is not available yet. The server refused the request (503), so this withdrawal was not submitted. Please try again later.';
+  }
+  return getErrorMessage(err, fallback);
+};
+
 export default function PayoutPage() {
   const router = useRouter();
   const { balance, payoutDestinations, getSellerBalance, getPayoutDestinations, requestPayout, requestPayoutCode } = usePayout();
+  const { mfaStatus, fetchMfaStatus } = useSettings();
 
   const [amount, setAmount] = useState('');
   const [selectedDestId, setSelectedDestId] = useState<string | null>(null);
@@ -31,18 +53,30 @@ export default function PayoutPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [sendingCode, setSendingCode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // Two-factor (authenticator app) confirmation. Shown when the account
+  // has MFA enabled, and also revealed if the server answers a payout
+  // attempt with mfa_required, so the form can never dead-end on it.
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   useEffect(() => {
     getSellerBalance().catch(() => {});
     getPayoutDestinations().catch(() => {});
-  }, [getSellerBalance, getPayoutDestinations]);
+    fetchMfaStatus().catch(() => {});
+  }, [getSellerBalance, getPayoutDestinations, fetchMfaStatus]);
 
   const parsedAmount = Number(amount);
   const hasValidAmount = amount.trim() !== '' && !Number.isNaN(parsedAmount) && parsedAmount > 0;
+  // When MFA is enabled the server requires mfa_code on top of the email
+  // code / password confirmation — never instead of it.
+  const mfaEnabled = !!mfaStatus?.enabled || mfaRequired;
+  const cleanedMfaCode = mfaCode.trim().toLowerCase();
   const canSubmit =
     hasValidAmount &&
     !!selectedDestId &&
     !submitting &&
+    (!mfaEnabled || cleanedMfaCode.length > 0) &&
     (method === 'Password' ? password.length > 0 : codeSent && otp.trim().length === 6);
 
   // The emailed code is bound server-side to the amount + destination it was
@@ -76,13 +110,16 @@ export default function PayoutPage() {
       return;
     }
     setSendingCode(true);
+    setServerError(null);
     try {
       const response = await requestPayoutCode({ amount: parsedAmount, dest_id: selectedDestId });
       setCodeSent(true);
       setOtp('');
       Alert.alert('Code Sent', response?.message || 'A confirmation code has been sent to your account email.');
     } catch (err) {
-      Alert.alert('Error', getErrorMessage(err, 'Failed to send confirmation code. Please try again.'));
+      const message = getServerErrorMessage(err, 'Failed to send confirmation code. Please try again.');
+      setServerError(message);
+      Alert.alert('Error', message);
     } finally {
       setSendingCode(false);
     }
@@ -94,15 +131,26 @@ export default function PayoutPage() {
       return;
     }
     setSubmitting(true);
+    setServerError(null);
     try {
+      // mfa_code is only sent when the account uses two-factor
+      // authentication; the field name matches the payout endpoint.
+      const mfaFields = mfaEnabled ? { mfa_code: cleanedMfaCode } : {};
       if (method === 'Email Code') {
-        await requestPayout({ amount: parsedAmount, dest_id: selectedDestId, otp: otp.trim() });
+        await requestPayout({ amount: parsedAmount, dest_id: selectedDestId, otp: otp.trim(), ...mfaFields });
       } else {
-        await requestPayout({ amount: parsedAmount, dest_id: selectedDestId, password });
+        await requestPayout({ amount: parsedAmount, dest_id: selectedDestId, password, ...mfaFields });
       }
       Alert.alert('Success', 'Withdrawal requested successfully', [{ text: 'OK', onPress: () => router.back() }]);
     } catch (err) {
-      Alert.alert('Error', getErrorMessage(err, 'Failed to request withdrawal. Please try again.'));
+      // If the server says an authenticator code is required, reveal the
+      // field so the user can enter it and retry — no dead end.
+      if (isMfaRequiredError(err)) {
+        setMfaRequired(true);
+      }
+      const message = getServerErrorMessage(err, 'Failed to request withdrawal. Please try again.');
+      setServerError(message);
+      Alert.alert('Error', message);
     } finally {
       setSubmitting(false);
     }
@@ -202,6 +250,33 @@ export default function PayoutPage() {
           />
         )}
 
+        {mfaEnabled && (
+          <>
+            <Text variant='body' style={styles.label}>
+              Two-Factor Authentication
+            </Text>
+            <Text variant='small' color={theme.colors.text.secondary} style={styles.hint}>
+              Enter the 6-digit code from your authenticator app to confirm this payout. You can also use one of your recovery codes.
+            </Text>
+            <Input
+              label='Authentication code'
+              value={mfaCode}
+              onChangeText={setMfaCode}
+              placeholder='123456'
+              keyboardType='default'
+              autoCapitalize='none'
+            />
+          </>
+        )}
+
+        {serverError && (
+          <View style={styles.errorBox}>
+            <Text variant='body' color={theme.colors.state.error}>
+              {serverError}
+            </Text>
+          </View>
+        )}
+
         <Button title='Confirm Withdrawal' onPress={handleConfirm} loading={submitting} disabled={!canSubmit} style={styles.actionButton} />
       </ScrollView>
     </SafeAreaView>
@@ -267,6 +342,14 @@ const styles = StyleSheet.create({
   },
   hint: {
     marginBottom: 12,
+  },
+  errorBox: {
+    borderWidth: 1,
+    borderColor: theme.colors.state.error,
+    borderRadius: 8,
+    padding: 16,
+    marginTop: 16,
+    backgroundColor: theme.colors.background.secondary,
   },
   resendRow: {
     alignSelf: 'flex-start',
