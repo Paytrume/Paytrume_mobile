@@ -5,6 +5,7 @@ import { Dimensions, Image, Modal, Pressable, SafeAreaView, ScrollView, StyleShe
 import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 
 import { Text } from '../../components/typography/Text';
+import { LinksList } from '../../features/links/components/LinksList';
 import { useProductsStore } from '../../store/products.store';
 import { theme } from '../../theme';
 import SkeletonListItem from '../../components/ui/SkeletonListItem';
@@ -167,9 +168,10 @@ export default function HistoryScreen() {
   useEffect(() => {
     if (mode === 'As a seller') {
       fetchProducts(0);
-    } else {
+    } else if (mode === 'As a buyer') {
       fetchBuyerProducts(0);
     }
+    // 'Links' mode renders the links list, which fetches for itself.
   }, [mode, fetchProducts, fetchBuyerProducts]);
 
   return (
@@ -188,9 +190,16 @@ export default function HistoryScreen() {
         }}
       />
       <View style={styles.filter}>
-        <SegmentedControl options={['As a seller', 'As a buyer']} value={mode} onChange={setMode} />
-        <Input label='' placeholder='Search transactions, names...' style={styles.search} value={search} onChangeText={setSearch} leftIcon={Search} />
+        {/* The Links tab left the bottom menu (2026-12-19): the links
+            list lives here in History now, as the third mode. */}
+        <SegmentedControl options={['As a seller', 'As a buyer', 'Links']} value={mode} onChange={setMode} />
+        {mode !== 'Links' && (
+          <Input label='' placeholder='Search transactions, names...' style={styles.search} value={search} onChangeText={setSearch} leftIcon={Search} />
+        )}
       </View>
+      {mode === 'Links' ? (
+        <LinksList />
+      ) : (
       <ScrollView showsVerticalScrollIndicator={false} onMomentumScrollEnd={handleScrollEndReached}>
         {/* Status Filters */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtersContainer} contentContainerStyle={styles.filtersContent}>
@@ -280,6 +289,7 @@ export default function HistoryScreen() {
         {/* Bottom Padding */}
         <View style={styles.bottomPadding} />
       </ScrollView>
+      )}
       {renderTrackDeliveryModal()}
     </SafeAreaView>
   );

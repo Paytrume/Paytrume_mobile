@@ -3,27 +3,27 @@ import { useCustomersStore } from '@/store/customers.store';
 import { useNotificationsStore } from '@/store/notifications.store';
 import { useTransactionsStore } from '@/store/transactions.store';
 import { useRouter } from 'expo-router';
-import { Bell, Briefcase, CheckCircle, Clock4, PackagePlus, ShieldCheck } from 'lucide-react-native';
+import { Bell, Briefcase, PackagePlus } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Dimensions, Image, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Dimensions, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Animated, { Extrapolate, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { Text } from '../../components/typography/Text';
 import { Screen } from '../../components/ui/Screen';
 import SkeletonCard from '../../components/ui/SkeletonCard';
-import SkeletonListItem from '../../components/ui/SkeletonListItem';
+import { ErrandMapCard } from '../../features/errands/components/ErrandMapCard';
 import { registerForPushNotifications } from '../../services/notification';
 import { useAuthStore } from '../../store/auth.store';
-import { useProductsStore } from '../../store/products.store';
 import { theme } from '../../theme';
 
 //images
 import { registerDevice } from '@/services/api';
-import empty from '../../../assets/images/empty.png';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = width * 0.8;
 const CARD_SPACING = 16;
-const CARD_HEIGHT = 160;
+// Slimmer balance cards (dashboard rearrangement, 2026-12-19): reduced
+// height so the errand map sits higher on the welcome screen.
+const CARD_HEIGHT = 124;
 
 interface BalanceCard {
   id: string;
@@ -33,8 +33,6 @@ interface BalanceCard {
   icon: React.ReactNode;
   color: string;
 }
-
-const statusFilters = ['All', 'Awaiting Pay', 'In Escrow', 'Completed'];
 
 // Create a separate component for the balance card
 const BalanceCardItem: React.FC<{ item: BalanceCard; index: number; scrollX: any; onPress: () => void }> = ({ item, index, scrollX, onPress }) => {
@@ -103,20 +101,16 @@ const NotificationBell = () => {
 export default function HomeScreen() {
   const router = useRouter();
   const scrollX = useSharedValue(0);
-  const scrollY = useSharedValue(0);
   const { user } = useAuthStore();
-  const { products, fetchProducts, loadMoreProducts, isLoading, hasNextPage } = useProductsStore();
   const { userBalance, isLoading: balLoad, balanceCards } = useCustomersStore();
   const { fetchTransactions } = useTransactionsStore();
   const { fetchUnreadNotifications } = useNotificationsStore();
-  const [activeFilter, setActiveFilter] = useState('All');
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [initialLoad, setInitialLoad] = useState(true);
+  const [, setInitialLoad] = useState(true);
 
-  // Fetch products on mount
+  // Fetch balances on mount
   useEffect(() => {
     const loadData = async () => {
-      await fetchProducts(0);
       await userBalance();
       await registerToken();
       await fetchUnreadNotifications();
@@ -128,7 +122,6 @@ export default function HomeScreen() {
   const onRefresh = async () => {
     setIsRefreshing(true);
     try {
-      await fetchProducts(0);
       await userBalance();
     } finally {
       setIsRefreshing(false);
@@ -150,17 +143,6 @@ export default function HomeScreen() {
     },
   });
 
-  const handleScrollEndReached = (event: any) => {
-    const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
-    const paddingOffset = 200; // Load more when user is 200px from bottom
-
-    if (layoutMeasurement.height + contentOffset.y >= contentSize.height - paddingOffset) {
-      if (hasNextPage && !isLoading) {
-        loadMoreProducts();
-      }
-    }
-  };
-
   const handleBalanceCardPress = useCallback(
     async (item: BalanceCard) => {
       // The 'Available to Withdraw' card (id '2' in customers.store) opens
@@ -181,74 +163,10 @@ export default function HomeScreen() {
 
   const renderBalanceCard = ({ item, index }: { item: BalanceCard; index: number }) => <BalanceCardItem item={item} index={index} scrollX={scrollX} onPress={() => handleBalanceCardPress(item)} />;
 
-  const getStatusColor = (status: string, tag: string) => {
-    switch (status) {
-      case 'in_escrow':
-        return tag === 'background' ? theme.colors.primaryWithOpacity['15'] : theme.colors.primary;
-      case 'awaiting_pay':
-        return tag === 'background' ? theme.colors.state.warningWithOpacity['15'] : theme.colors.state.warning;
-      case 'completed':
-        return tag === 'background' ? theme.colors.state.successWithOpacity['15'] : theme.colors.state.success;
-      default:
-        return tag === 'background' ? theme.colors.state.warningWithOpacity['15'] : theme.colors.state.warning;
-    }
-  };
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'in_escrow':
-        return 'IN ESCROW';
-      case 'awaiting_pay':
-        return 'AWAITING PAY';
-      case 'completed':
-        return 'COMPLETED';
-      default:
-        return status.toUpperCase();
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'in_escrow':
-        return <ShieldCheck size={20} color={theme.colors.primary} />;
-      case 'awaiting_pay':
-        return <Clock4 size={20} color={theme.colors.state.warning} />;
-      case 'completed':
-        return <CheckCircle size={20} color={theme.colors.state.success} />;
-      default:
-        return <Clock4 size={20} color={theme.colors.state.warning} />;
-    }
-  };
-
-  const renderRecentLink = ({ item }: { item: any }, onPress: () => void) => (
-    <TouchableOpacity style={styles.linkItem} onPress={onPress}>
-      <View style={styles.linkLeft}>
-        <View style={[styles.linkStatusIcon, { backgroundColor: getStatusColor(item.status, 'background') }]}>{getStatusIcon(item.status)}</View>
-        <View style={styles.linkInfo}>
-          <Text variant='body' style={styles.linkTitle}>
-            {item.title}
-          </Text>
-          <Text variant='small' color={theme.colors.text.tertiary}>
-            {item.description}
-          </Text>
-        </View>
-      </View>
-      <View style={styles.linkRight}>
-        <Text variant='body' style={styles.linkAmount}>
-          ₦{parseInt(item.amount).toLocaleString()}
-        </Text>
-        <Text variant='small' style={[styles.linkStatus, { color: getStatusColor(item.status, 'text') }]}>
-          {getStatusText(item.status)}
-        </Text>
-      </View>
-    </TouchableOpacity>
-  );
-  console.log(products, 'products');
   return (
     <Screen style={styles.container}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        onMomentumScrollEnd={handleScrollEndReached}
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={theme.colors.primary} />}
       >
         {/* Header */}
@@ -284,6 +202,9 @@ export default function HomeScreen() {
           />
         )}
 
+        {/* Errand map — open errands near the user, with a Post an errand button */}
+        <ErrandMapCard />
+
         {/* Sell in the Shop — list directly from the dashboard */}
         <View style={styles.listingCard}>
           <Text variant='h3'>Sell in the Shop</Text>
@@ -306,69 +227,9 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Recent Links Header */}
-        <View style={styles.recentLinksHeader}>
-          <Text variant='h2'>Recent Links</Text>
-          {products.length > 10 && (
-            <TouchableOpacity>
-              <Text variant='body' color={theme.colors.primary}>
-                View All
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Status Filters */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtersContainer} contentContainerStyle={styles.filtersContent}>
-          {statusFilters.map((filter) => (
-            <TouchableOpacity key={filter} style={[styles.filterChip, activeFilter === filter && styles.filterChipActive]} onPress={() => setActiveFilter(filter)}>
-              <Text variant='small' color={activeFilter === filter ? theme.colors.primary : theme.colors.text.secondary} style={activeFilter === filter && styles.filterTextActive}>
-                {filter}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        {/* Recent Links List */}
-        <View style={styles.linksList}>
-          {initialLoad && isLoading ? (
-            // Show skeleton loaders during initial load
-            <>
-              <SkeletonListItem />
-              <SkeletonListItem />
-              <SkeletonListItem />
-            </>
-          ) : products.length > 0 ? (
-            // Show products when available
-            products.map((link) => (
-              <View key={link._id}>
-                {renderRecentLink({ item: link }, () =>
-                  router.push({
-                    pathname: '/share-link',
-                    params: { link: JSON.stringify(link) },
-                  }),
-                )}
-              </View>
-            ))
-          ) : (
-            // Show empty state only after loading is complete
-            <View style={styles.imageContainer}>
-              <Image source={empty} style={styles.image} resizeMode='contain' />
-              <Text variant='small' color={theme.colors.text.secondary} style={{ marginTop: 16 }}>
-                Nothing here yet.
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {/* Loading indicator for pagination */}
-        {isLoading && (
-          <View style={styles.loadingContainer}>
-            <Text variant='small' color={theme.colors.text.secondary}>
-              Loading more...
-            </Text>
-          </View>
-        )}
+        {/* Recent Links came off the dashboard (2026-12-19): the links
+            list now lives under History, where the Links tab's content
+            moved when the Errands tab took its bottom-menu slot. */}
 
         {/* Bottom Padding */}
         <View style={styles.bottomPadding} />
@@ -413,7 +274,7 @@ const styles = StyleSheet.create({
     height: CARD_HEIGHT,
     backgroundColor: theme.colors.background.primary,
     borderRadius: 16,
-    padding: 20,
+    padding: 16,
     borderWidth: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
@@ -425,12 +286,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   cardIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -438,9 +299,9 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   cardAmount: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '700',
-    marginBottom: 12,
+    marginBottom: 6,
   },
   cardTitle: {
     fontSize: 14,

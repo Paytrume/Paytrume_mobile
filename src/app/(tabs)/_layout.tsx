@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import { View, StyleSheet } from 'react-native';
-import { Link2, User, LayoutDashboard, Clock3, Store, Wrench } from 'lucide-react-native';
+import { ListTodo, User, LayoutDashboard, Clock3, Store, Wrench } from 'lucide-react-native';
 import { FloatingActionButton } from '../../components/ui/FloatingActionButton';
 import { theme } from '../../theme';
 // Moe must NOT be imported statically: MoeHost -> useMoeAudio ->
@@ -42,10 +42,10 @@ export default function TabsLayout() {
         />
         <Tabs.Screen name='services' options={{ title: 'Services', tabBarIcon: ({ color, size }) => <Wrench size={size} color={color} /> }} />
         <Tabs.Screen
-          name='links'
+          name='errands'
           options={{
-            title: 'Links',
-            tabBarIcon: ({ color, size }) => <Link2 size={size} color={color} />,
+            title: 'Errands',
+            tabBarIcon: ({ color, size }) => <ListTodo size={size} color={color} />,
           }}
         />
         <Tabs.Screen

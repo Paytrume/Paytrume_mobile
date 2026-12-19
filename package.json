@@ -53,6 +53,7 @@
     "react-native": "0.85.3",
     "react-native-clipboard": "^0.0.5",
     "react-native-gesture-handler": "~2.31.1",
+    "react-native-maps": "^1.27.2",
     "react-native-mask-input": "^1.2.3",
     "react-native-pager-view": "8.0.1",
     "react-native-qrcode-svg": "^6.3.59",

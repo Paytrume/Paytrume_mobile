@@ -19,7 +19,7 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     bottom: 30, // Position above the tab bar
-    alignSelf: 'center',
+    right: 16,
     width: 64,
     height: 64,
     borderRadius: 32,
