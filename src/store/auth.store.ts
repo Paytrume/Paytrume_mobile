@@ -20,6 +20,8 @@ interface SellerLoginData {
   email: string;
   password: string;
   trusted?: boolean;
+  /** Authenticator-app TOTP or recovery code, when MFA is enabled. */
+  mfa_code?: string;
 }
 
 export interface SellerProfile {
@@ -72,6 +74,9 @@ interface AuthState {
   loading: boolean;
   error: SignupError;
   isHydrated: boolean;
+  /** Credentials held while the login MFA challenge is outstanding. */
+  pendingMfa: { email: string; password: string } | null;
+  setPendingMfa: (pending: { email: string; password: string } | null) => void;
   setUser: (user: string | null) => void;
   signupSeller: (data: SellerSignupData) => Promise<void>;
   loginSeller: (data: SellerLoginData) => Promise<void>;
@@ -90,6 +95,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   loading: false,
   error: null,
   isHydrated: false,
+
+  pendingMfa: null,
+  setPendingMfa: (pending) => set({ pendingMfa: pending }),
 
   setUser: (user) => set({ user }),
 
@@ -194,6 +202,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         set({
           token,
+          pendingMfa: null,
           loading: false,
         });
 
@@ -213,6 +222,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
     } catch (error: any) {
       console.log('Login error:', error);
+
+      // Two-factor challenge: the password was right but the account has
+      // MFA enabled and no (or a wrong) code was supplied. Keep the
+      // credentials so the verify screen can re-submit with the code,
+      // and signal the login flow with a coded error.
+      if (error?.response?.data?.data?.mfa_required) {
+        set({
+          pendingMfa: { email: data.email, password: data.password },
+          loading: false,
+          error: null,
+        });
+        const mfaError: any = new Error(error.response.data.message || 'Two-factor authentication required');
+        mfaError.code = 'MFA_REQUIRED';
+        mfaError.status = error.response.status;
+        throw mfaError;
+      }
 
       const isNetworkError = isAxiosError(error) && !error.response;
 
@@ -313,6 +338,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         token: null,
         user: null,
         profile: null,
+        pendingMfa: null,
         error: null,
         loading: false,
       });

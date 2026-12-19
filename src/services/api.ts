@@ -20,7 +20,11 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     console.log('API error:', error);
-    if (error.response?.status === 401) {
+    // A 401 from the login endpoint itself is not a session expiry: when
+    // the account has MFA enabled it is the two-factor challenge
+    // (data.mfa_required). Never wipe the session for it.
+    const isLoginRequest = typeof error.config?.url === 'string' && error.config.url.includes('/seller/login');
+    if (error.response?.status === 401 && !isLoginRequest) {
       // Token expired or invalid
       await removeStorageItems([TOKEN_KEY, USER_KEY, PROFILE_KEY]);
       // Lazy load auth store to avoid circular dependency
@@ -41,8 +45,10 @@ export const createSellerAccount = async (userData: { first_name: string; last_n
   }
 };
 
-// Seller Login API
-export const loginSeller = async (credentials: { email: string; password: string; trusted?: boolean }) => {
+// Seller Login API. When the account has MFA enabled, the first call
+// (password only) fails 401 with data.mfa_required; re-submit the same
+// credentials plus `mfa_code` (TOTP or a recovery code) to complete it.
+export const loginSeller = async (credentials: { email: string; password: string; trusted?: boolean; mfa_code?: string }) => {
   try {
     const response = await api.post('/seller/login', credentials);
     return response.data;
@@ -380,7 +386,9 @@ export const getSellerLedgerAPI = async (optionKey?: string, optionValue?: strin
 // Confirmed server-side (audit F6): either `otp` — the one-time code from
 // requestPayoutCodeAPI below — or the account `password`. The old
 // client-supplied TOTP `secret` is no longer accepted by the server.
-export const requestPayoutAPI = async (payload: { amount: number; dest_id: string; otp?: string; password?: string }) => {
+// When the account has MFA enabled, the server also requires `mfa_code`
+// (authenticator-app TOTP or a recovery code).
+export const requestPayoutAPI = async (payload: { amount: number; dest_id: string; otp?: string; password?: string; mfa_code?: string }) => {
   try {
     const response = await api.post('/misc/seller/balance/payout', payload, {
       headers: { 'Content-Type': 'application/json' },
@@ -400,6 +408,49 @@ export const requestPayoutCodeAPI = async (payload: { amount: number; dest_id: s
     const response = await api.post('/misc/seller/balance/payout/request-code', payload, {
       headers: { 'Content-Type': 'application/json' },
     });
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+// Two-factor authentication (authenticator app / TOTP). The retired
+// GET /misc/seller/setUp2FA path is gone; MFA lives under /seller/mfa.
+export const getMfaStatusAPI = async () => {
+  try {
+    const response = await api.get('/seller/mfa');
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+// Step 1 of enabling: re-enter the password; the server returns the
+// otpauth URL (QR payload) and the manual-entry secret, shown once.
+export const enrolMfaAPI = async (password: string) => {
+  try {
+    const response = await api.post('/seller/mfa/enrol', { password });
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+// Step 2: confirm with a live code from the authenticator app. Returns
+// the one-time recovery codes on success.
+export const confirmMfaAPI = async (code: string) => {
+  try {
+    const response = await api.post('/seller/mfa/confirm', { code });
+    return response.data;
+  } catch (error) {
+    throw error;
+  }
+};
+
+// Disable: requires the password and a current TOTP or recovery code.
+export const disableMfaAPI = async (password: string, code: string) => {
+  try {
+    const response = await api.post('/seller/mfa/disable', { password, code });
     return response.data;
   } catch (error) {
     throw error;

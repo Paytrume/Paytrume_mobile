@@ -33,7 +33,13 @@ export const useLogin = () => {
 
       // On success, navigate to tabs
       router.push('/(tabs)');
-    } catch (err) {
+    } catch (err: any) {
+      // Two-factor challenge: the store kept the credentials; go enter
+      // the authenticator code.
+      if (err?.code === 'MFA_REQUIRED') {
+        router.push('/(auth)/verify-mfa');
+        return;
+      }
       // Error is already set in the store
       const storeError = useAuthStore.getState().error;
 

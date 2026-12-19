@@ -2,10 +2,10 @@ import { theme } from '@/theme';
 import { Stack, useRouter } from 'expo-router';
 import { ChevronLeft } from 'lucide-react-native';
 import React from 'react';
-import { SafeAreaView, StyleSheet, TouchableOpacity, View } from 'react-native';
-import { PaymentMethodsScreen } from '../../features/profile/components/PaymentMethodsScreen';
+import { SafeAreaView, StyleSheet, TouchableOpacity } from 'react-native';
+import { SecuritySettingsScreen } from '../../features/profile/components/SecuritySettingsScreen';
 
-export default function PaymentMethodsPage() {
+export default function SecuritySettingsPage() {
   const router = useRouter();
 
   return (
@@ -13,7 +13,7 @@ export default function PaymentMethodsPage() {
       <Stack.Screen
         options={{
           headerShown: true,
-          headerTitle: 'Payment Methods',
+          headerTitle: 'Security Settings',
           headerTintColor: theme.colors.primary,
           headerStyle: styles.headBg,
           headerLeft: () => (
@@ -23,7 +23,7 @@ export default function PaymentMethodsPage() {
           ),
         }}
       />
-      <View>Hello</View>
+      <SecuritySettingsScreen />
     </SafeAreaView>
   );
 }

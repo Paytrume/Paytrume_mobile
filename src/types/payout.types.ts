@@ -45,6 +45,8 @@ export interface PayoutRequestPayload {
   dest_id: string;
   otp?: string;
   password?: string;
+  /** Authenticator-app TOTP or recovery code, required when MFA is enabled. */
+  mfa_code?: string;
 }
 
 export interface PayoutState {
