@@ -3,7 +3,7 @@ import { useCustomersStore } from '@/store/customers.store';
 import { useNotificationsStore } from '@/store/notifications.store';
 import { useTransactionsStore } from '@/store/transactions.store';
 import { useRouter } from 'expo-router';
-import { Bell, Briefcase, CheckCircle, CircleQuestionMark, Clock4, Inbox, PackagePlus, Plus, Share2, ShieldCheck } from 'lucide-react-native';
+import { Bell, Briefcase, CheckCircle, Clock4, PackagePlus, ShieldCheck } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Dimensions, Image, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import Animated, { Extrapolate, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -161,25 +161,25 @@ export default function HomeScreen() {
     }
   };
 
-  const handleBalanceCardPress = useCallback(async () => {
-    try {
-      await fetchTransactions();
-      router.push('/(wallet)/recent-transactions');
-    } catch (error) {
-      console.error('Error navigating to transactions:', error);
-    }
-  }, [fetchTransactions]);
-
-  const renderBalanceCard = ({ item, index }: { item: BalanceCard; index: number }) => <BalanceCardItem item={item} index={index} scrollX={scrollX} onPress={handleBalanceCardPress} />;
-
-  const renderActionButton = (icon: React.ReactNode, title: string, onPress: () => void) => (
-    <TouchableOpacity style={styles.actionButton} onPress={onPress}>
-      <View style={styles.actionIcon}>{icon}</View>
-      <Text variant='small' style={styles.actionText}>
-        {title}
-      </Text>
-    </TouchableOpacity>
+  const handleBalanceCardPress = useCallback(
+    async (item: BalanceCard) => {
+      // The 'Available to Withdraw' card (id '2' in customers.store) opens
+      // the withdrawal screen; every other card opens Recent Transactions.
+      if (item.id === '2') {
+        router.push('/payout');
+        return;
+      }
+      try {
+        await fetchTransactions();
+        router.push('/(wallet)/recent-transactions');
+      } catch (error) {
+        console.error('Error navigating to transactions:', error);
+      }
+    },
+    [fetchTransactions, router],
   );
+
+  const renderBalanceCard = ({ item, index }: { item: BalanceCard; index: number }) => <BalanceCardItem item={item} index={index} scrollX={scrollX} onPress={() => handleBalanceCardPress(item)} />;
 
   const getStatusColor = (status: string, tag: string) => {
     switch (status) {
@@ -283,14 +283,6 @@ export default function HomeScreen() {
             scrollEventThrottle={16}
           />
         )}
-
-        {/* Action Buttons */}
-        <View style={styles.actionsContainer}>
-          {renderActionButton(<Plus size={24} color={theme.colors.primary} />, 'Create Link', () => router.push('/create-link'))}
-          {renderActionButton(<Inbox size={24} color={theme.colors.primary} />, 'Receive Item', () => router.push('/receive-item'))}
-          {renderActionButton(<Share2 size={24} color={theme.colors.primary} />, 'Share Links', () => router.push('/all-links'))}
-          {renderActionButton(<CircleQuestionMark size={24} color={theme.colors.primary} />, 'Support', () => {})}
-        </View>
 
         {/* Sell in the Shop — list directly from the dashboard */}
         <View style={styles.listingCard}>
@@ -452,27 +444,6 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 14,
-  },
-  actionsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingHorizontal: 24,
-    marginBottom: 32,
-  },
-  actionButton: {
-    alignItems: 'center',
-  },
-  actionIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 8,
-    backgroundColor: `${theme.colors.primary}10`,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  actionText: {
-    color: theme.colors.text.secondary,
   },
   listingCard: {
     marginHorizontal: 24,
