@@ -28,6 +28,11 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.paytrume.app",
+      "config": {
+        "googleMaps": {
+          "apiKey": "REPLACE_WITH_PAYTRUME_MAPS_KEY"
+        }
+      },
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ]

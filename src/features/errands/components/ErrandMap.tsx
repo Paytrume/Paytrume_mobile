@@ -1,9 +1,33 @@
+import Constants from 'expo-constants';
 import React, { useEffect, useRef } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
+import { Text } from '@/components/typography/Text';
 import { theme } from '@/theme';
 import { errandTypeLabel, PILOT_AREA_CENTER } from '../errands.config';
 import type { Errand } from '../errands.types';
+
+/**
+ * Whether the native map may be mounted on this device.
+ *
+ * On Android, react-native-maps uses the Google Maps SDK, which hard-
+ * crashes the whole app the moment a MapView initialises when the app
+ * was built without a Google Maps API key (the
+ * com.google.android.geo.API_KEY manifest meta-data that Expo writes
+ * from app.json `android.config.googleMaps.apiKey`). app.json carries
+ * NO key yet, so on Android the native MapView must not mount at all —
+ * mounting it on the dashboard crashed the app on sign-in (the
+ * dashboard is the first screen after sign-in, and the seeded example
+ * errands mean the map card always has pins to show). The fallback
+ * below renders instead. iPhone uses Apple Maps (PROVIDER_DEFAULT),
+ * which needs no key, so the real map stays there.
+ *
+ * The gate reads the key back out of the Expo config, so the day a
+ * key is added to app.json the real Android map returns on its own —
+ * no code change and no hard-coded flag.
+ */
+const googleMapsApiKey = Constants.expoConfig?.android?.config?.googleMaps?.apiKey;
+const nativeMapAvailable = Platform.OS !== 'android' || Boolean(googleMapsApiKey);
 
 /**
  * The errand map — open errands as pins (Google Maps on Android, Apple
@@ -15,6 +39,10 @@ import type { Errand } from '../errands.types';
  *
  * Pins are Paytrume burnt orange — green is MOWA's colour, never used
  * here. The selected pin uses the darker Paytrume shade.
+ *
+ * On Android without a Google Maps API key the native map is replaced
+ * by a list fallback with the same errands and the same select/open
+ * behaviour, in Paytrume colours (see nativeMapAvailable above).
  */
 export const ErrandMap: React.FC<{
   errands: Errand[];
@@ -40,6 +68,42 @@ export const ErrandMap: React.FC<{
     latitudeDelta: 0.09,
     longitudeDelta: 0.09,
   };
+
+  if (!nativeMapAvailable) {
+    return (
+      <View style={[styles.wrap, styles.fallback, { height }]}>
+        <Text variant='small' color={theme.colors.text.secondary}>
+          Map view is not available on Android yet — the errands are listed here instead.
+        </Text>
+        <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}>
+          {errands.map((errand) => {
+            const selected = errand.id === selectedId;
+            return (
+              <TouchableOpacity
+                key={errand.id}
+                style={[styles.fallbackRow, selected && styles.fallbackRowSelected]}
+                activeOpacity={0.8}
+                onPress={() => onSelect(errand.id)}
+              >
+                <View style={[styles.fallbackDot, selected && styles.fallbackDotSelected]} />
+                <View style={styles.fallbackText}>
+                  <Text variant='body'>{errand.title}</Text>
+                  <Text variant='small' color={theme.colors.text.secondary}>
+                    {errandTypeLabel(errand.type)} · {errand.areaLabel}
+                  </Text>
+                </View>
+                <TouchableOpacity activeOpacity={0.8} onPress={() => onOpen(errand.id)} hitSlop={8}>
+                  <Text variant='small' color={theme.colors.primary} style={styles.fallbackOpen}>
+                    Open
+                  </Text>
+                </TouchableOpacity>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.wrap, { height }]}>
@@ -71,4 +135,35 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   map: { flex: 1 },
+  fallback: {
+    backgroundColor: theme.colors.background.modal,
+    padding: 12,
+    gap: 8,
+  },
+  fallbackRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    backgroundColor: theme.colors.background.primary,
+    marginBottom: 8,
+  },
+  fallbackRowSelected: {
+    borderColor: theme.colors.primary,
+  },
+  fallbackDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: theme.colors.primary,
+  },
+  fallbackDotSelected: {
+    backgroundColor: theme.colors.primaryDark,
+  },
+  fallbackText: { flex: 1, gap: 2 },
+  fallbackOpen: { fontWeight: '700' },
 });
