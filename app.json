@@ -30,7 +30,7 @@
       "package": "com.paytrume.app",
       "config": {
         "googleMaps": {
-          "apiKey": "REPLACE_WITH_PAYTRUME_MAPS_KEY"
+          "apiKey": "AIzaSyBLQFvpXmpeP30xYr0DsqCMx1AHim10_-A"
         }
       },
       "permissions": [
