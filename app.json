@@ -15,7 +15,8 @@
         "NSCameraUsageDescription": "Paytrume uses your camera to take photos for identity verification, product listings, and delivery proof.",
         "NSPhotoLibraryUsageDescription": "Paytrume uses your photo library so you can upload photos for identity verification, product listings, and delivery proof.",
         "NSMicrophoneUsageDescription": "Paytrume uses your microphone only when you tap Moe, the voice assistant, so it can understand a short command. Recordings are not kept.",
-        "NSLocationWhenInUseUsageDescription": "Paytrume uses your location only while you use the app: to centre the errand map on where you are, and while an errand you are running is live, so the person who posted it can see it is on its way. It is also used to take in-person Tap to Pay payments securely. Paytrume does not track your location in the background, or when no errand is live."
+        "NSLocationWhenInUseUsageDescription": "Paytrume uses your location only while you use the app: to centre the errand map on where you are, and while an errand you are running is live, so the person who posted it can see it is on its way. It is also used to take in-person Tap to Pay payments securely. Paytrume does not track your location in the background, or when no errand is live.",
+        "NSMotionUsageDescription": "Paytrume may access motion data through its payment and location features to keep in-person payments secure and location accurate during a live errand. Paytrume does not use motion data to track your activity or health."
       },
       "buildNumber": "1",
       "supportsTablet": false
@@ -80,7 +81,7 @@
           "locationWhenInUsePermission": "Paytrume uses your location only while you use the app: to centre the errand map on where you are, and while an errand you are running is live, so the person who posted it can see it is on its way. It is also used to take in-person Tap to Pay payments securely. Paytrume does not track your location in the background, or when no errand is live.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
-          "motionUsagePermission": false,
+          "motionUsagePermission": "Paytrume may access motion data through its payment and location features to keep in-person payments secure and location accurate during a live errand. Paytrume does not use motion data to track your activity or health.",
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false
