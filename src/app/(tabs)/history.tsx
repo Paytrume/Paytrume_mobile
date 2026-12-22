@@ -5,6 +5,7 @@ import { Dimensions, Image, Modal, Pressable, SafeAreaView, ScrollView, StyleShe
 import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 
 import { Text } from '../../components/typography/Text';
+import { AppMenuButton } from '../../components/ui/AppMenu';
 import { LinksList } from '../../features/links/components/LinksList';
 import { useProductsStore } from '../../store/products.store';
 import { theme } from '../../theme';
@@ -183,9 +184,12 @@ export default function HistoryScreen() {
           headerTintColor: theme.colors.primary,
           headerStyle: styles.headBg,
           headerRight: () => (
-            <TouchableOpacity onPress={handleHistory} style={styles.headerButton}>
-              <Calendar size={20} color={theme.colors.primary} />
-            </TouchableOpacity>
+            <View style={styles.headerRightRow}>
+              <TouchableOpacity onPress={handleHistory} style={styles.headerButton}>
+                <Calendar size={20} color={theme.colors.primary} />
+              </TouchableOpacity>
+              <AppMenuButton />
+            </View>
           ),
         }}
       />
@@ -395,7 +399,11 @@ const styles = StyleSheet.create({
   },
   headerButton: {
     padding: 8,
-    marginRight: 15,
+  },
+  headerRightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 8,
   },
   modalOverlay: {
     flex: 1,

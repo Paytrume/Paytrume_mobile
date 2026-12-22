@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import React from 'react';
 import { SafeAreaView, StyleSheet } from 'react-native';
+import { AppMenuButton } from '../../components/ui/AppMenu';
 import { ErrandBrowseScreen } from '../../features/errands/screens/ErrandBrowseScreen';
 import { theme } from '../../theme';
 
@@ -18,6 +19,7 @@ export default function ErrandsTabScreen() {
           headerTitle: 'Errands',
           headerTintColor: theme.colors.primary,
           headerStyle: styles.headBg,
+          headerRight: () => <AppMenuButton />,
         }}
       />
       <ErrandBrowseScreen />

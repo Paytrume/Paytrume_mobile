@@ -84,6 +84,16 @@ export type ListingKind = 'product' | 'service';
  */
 export type PriceModel = 'fixed' | 'hourly' | 'quote';
 
+/**
+ * Listing photos (Anthony, 2026-12-21): every listing must carry at
+ * least MIN_LISTING_PHOTOS photos — the form blocks publishing below
+ * that. MAX_LISTING_PHOTOS caps the set at ten: enough angles to sell
+ * the item without making the seller upload (and the buyer download)
+ * an album over a mobile connection.
+ */
+export const MIN_LISTING_PHOTOS = 5;
+export const MAX_LISTING_PHOTOS = 10;
+
 export interface MarketplaceListing {
   _id: string;
   store_id: string;
@@ -94,7 +104,17 @@ export interface MarketplaceListing {
   price_model?: PriceModel;
   /** Price in naira. 0 for quote-first services. */
   price: number;
+  /** Legacy single cover photo. New listings also carry `images`. */
   image?: string | null;
+  /**
+   * The listing's photo set (Anthony, 2026-12-21 — at least
+   * MIN_LISTING_PHOTOS on new listings). The first entry is the cover.
+   * NOTE: the backend Listing model still stores only the single
+   * `image` field — until the backend accepts `images`, listings read
+   * back from the server expose just the cover here. See
+   * listingImages() for the one place views resolve the gallery.
+   */
+  images?: string[] | null;
   category: MarketplaceCategoryId;
   prep_time_minutes?: number | null;
   /** Free-text availability for services (e.g. "Weekdays, Lagos Island"). */
@@ -104,6 +124,16 @@ export interface MarketplaceListing {
   createdAt?: string;
   updatedAt?: string;
 }
+
+/**
+ * The photos a view should show for a listing, in display order: the
+ * `images` array when the listing carries one, otherwise the legacy
+ * single `image` as a one-photo gallery, otherwise nothing.
+ */
+export const listingImages = (listing: Pick<MarketplaceListing, 'image' | 'images'>): string[] => {
+  if (Array.isArray(listing.images) && listing.images.length > 0) return listing.images.filter(Boolean);
+  return listing.image ? [listing.image] : [];
+};
 
 export type MarketplaceOrderStatus =
   | 'awaiting-payment'

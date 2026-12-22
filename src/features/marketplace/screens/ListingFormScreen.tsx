@@ -4,14 +4,14 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, TouchableOpacity, Vie
 import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { PhotoUploader } from '@/components/ui/PhotoUploader';
+import { MultiPhotoUploader } from '@/components/ui/PhotoUploader';
 import { theme } from '@/theme';
-import { uploadImageToCloudinary } from '@/utils/cloudinary';
+import { uploadMultipleImagesToCloudinary } from '@/utils/cloudinary';
 import { createListing, fetchMyStore } from '../marketplace.api';
 import { CategoryPicker } from '../components/CategoryPicker';
 import { enabledCategoryTypes } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
-import type { ListingKind, MarketplaceCategoryId, MarketplaceStore, PriceModel } from '../marketplace.types';
+import { MAX_LISTING_PHOTOS, MIN_LISTING_PHOTOS, type ListingKind, type MarketplaceCategoryId, type MarketplaceStore, type PriceModel } from '../marketplace.types';
 
 const PRICE_MODEL_OPTIONS: { id: PriceModel; label: string; hint: string }[] = [
   { id: 'quote', label: 'Get quotes', hint: 'Customers ask you for a price first — best for most trades.' },
@@ -24,8 +24,9 @@ const PRICE_MODEL_OPTIONS: { id: PriceModel; label: string; hint: string }[] = [
  * screen's "List a Product" / "List a Service" actions. Both kinds post
  * to the SAME marketplace listing endpoint the seller screen uses; the
  * kind only changes which categories are offered and which price fields
- * apply. The photo goes through the existing Cloudinary upload path,
- * which fails closed (a clear error) when uploads are not configured.
+ * apply. The photos (at least five — Anthony, 2026-12-21) go through
+ * the existing Cloudinary upload path, which fails closed (a clear
+ * error) when uploads are not configured.
  *
  * A listing belongs to the seller's store — with no store yet, the form
  * says so and sends the seller to store creation first.
@@ -47,7 +48,7 @@ export const ListingFormScreen: React.FC<{ kind: ListingKind }> = ({ kind }) => 
   const [price, setPrice] = useState('');
   const [prep, setPrep] = useState('');
   const [availability, setAvailability] = useState('');
-  const [photoUri, setPhotoUri] = useState('');
+  const [photoUris, setPhotoUris] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -85,6 +86,13 @@ export const ListingFormScreen: React.FC<{ kind: ListingKind }> = ({ kind }) => 
       Alert.alert(isService ? 'Service name needed' : 'Product name needed', isService ? 'Give the service a name customers will recognise.' : 'Give the product a name buyers will recognise.');
       return;
     }
+    // Minimum photos rule (Anthony, 2026-12-21): a listing cannot be
+    // published with fewer than five photos. Checked before any upload
+    // or submit work runs.
+    if (photoUris.length < MIN_LISTING_PHOTOS) {
+      Alert.alert('Add at least 5 photos', `Listings need at least ${MIN_LISTING_PHOTOS} photos so buyers can see what they are paying for. You have added ${photoUris.length}.`);
+      return;
+    }
     if (!category) {
       Alert.alert('Category needed', 'Pick the category that fits best.');
       return;
@@ -100,13 +108,10 @@ export const ListingFormScreen: React.FC<{ kind: ListingKind }> = ({ kind }) => 
     }
     setIsSubmitting(true);
     try {
-      let image: string | undefined;
-      if (photoUri) {
-        // Local picker URI → upload via the existing Cloudinary path.
-        // Throws (fail closed) when uploads are not configured — the
-        // error is shown to the seller, never silently swallowed.
-        image = await uploadImageToCloudinary(photoUri);
-      }
+      // Every photo goes through the existing Cloudinary upload path.
+      // Throws (fail closed) when uploads are not configured — the
+      // error is shown to the seller, never silently swallowed.
+      const images = await uploadMultipleImagesToCloudinary(photoUris);
       await createListing({
         store_id: store._id,
         name: name.trim(),
@@ -114,7 +119,10 @@ export const ListingFormScreen: React.FC<{ kind: ListingKind }> = ({ kind }) => 
         kind,
         price_model: isService ? priceModel : 'fixed',
         price: isService && priceModel === 'quote' ? undefined : priceNumber,
-        image,
+        // `image` stays the cover (first photo) for the backend's
+        // existing single-image field; `images` carries the full set.
+        image: images[0],
+        images,
         category,
         prep_time_minutes: !isService && prep ? Number(prep) : undefined,
         availability_note: isService && availability.trim() ? availability.trim() : undefined,
@@ -214,9 +222,9 @@ export const ListingFormScreen: React.FC<{ kind: ListingKind }> = ({ kind }) => 
       <Input label='Description' value={description} onChangeText={setDescription} placeholder={isService ? 'What the job covers, what is included, etc.' : 'What it is, portion size, etc.'} />
 
       <Text variant='small' color={theme.colors.text.tertiary} style={styles.fieldLabel}>
-        Photo {isService ? '(of your past work, if you have one)' : ''}
+        Photos {isService ? '(of your past work)' : ''} — at least {MIN_LISTING_PHOTOS} required
       </Text>
-      <PhotoUploader onImageSelected={setPhotoUri} onImageRemoved={() => setPhotoUri('')} />
+      <MultiPhotoUploader photos={photoUris} onPhotosChange={setPhotoUris} minPhotos={MIN_LISTING_PHOTOS} maxPhotos={MAX_LISTING_PHOTOS} />
 
       <Button
         title={isSubmitting ? 'Listing...' : isService ? 'List service' : 'List product'}

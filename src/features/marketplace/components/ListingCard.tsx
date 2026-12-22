@@ -1,9 +1,10 @@
 import React from 'react';
-import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
 import { theme } from '@/theme';
 import { priceLabelForListing } from '../marketplace.config';
-import type { MarketplaceListing } from '../marketplace.types';
+import { listingImages, type MarketplaceListing } from '../marketplace.types';
+import { ListingPhotoGallery } from './ListingPhotoGallery';
 
 interface Props {
   listing: MarketplaceListing;
@@ -19,15 +20,7 @@ interface Props {
 export const ListingCard: React.FC<Props> = ({ listing, onPress, onStorePress }) => {
   return (
     <TouchableOpacity style={styles.card} onPress={() => onPress(listing)} activeOpacity={0.8}>
-      {listing.image ? (
-        <Image source={{ uri: listing.image }} style={styles.image} resizeMode='cover' />
-      ) : (
-        <View style={[styles.image, styles.imagePlaceholder]}>
-          <Text variant='small' color={theme.colors.text.tertiary}>
-            No photo
-          </Text>
-        </View>
-      )}
+      <ListingPhotoGallery images={listingImages(listing)} height={110} borderRadius={0} />
       <View style={styles.body}>
         {listing.kind === 'service' && (
           <View style={styles.kindBadge}>
@@ -80,15 +73,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     margin: 6,
-  },
-  image: {
-    width: '100%',
-    height: 110,
-  },
-  imagePlaceholder: {
-    backgroundColor: theme.colors.background.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   body: {
     padding: 12,

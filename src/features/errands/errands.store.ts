@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { ErrandAccessPlan } from './access';
 import { EXAMPLE_ERRANDS } from './errands.config';
-import { emptyProof, type Errand, type ErrandProof } from './errands.types';
+import { emptyProof, type Errand, type ErrandProof, type RunnerLocationFix } from './errands.types';
 
 /**
  * Local errands UI state for the staged screens.
@@ -31,6 +31,14 @@ export interface ErrandsState {
   raiseDispute: (id: string) => void;
   proofByErrand: Record<string, ErrandProof>;
   updateProof: (id: string, patch: Partial<ErrandProof>) => void;
+  /**
+   * Latest live-location fix per errand, written only by
+   * runner-tracking.ts while that errand is running. Errands have no
+   * backend yet, so this local record is the report sink today — it
+   * is the one place the future errands endpoint will be fed from.
+   */
+  runnerLocationByErrand: Record<string, RunnerLocationFix>;
+  setRunnerLocation: (id: string, fix: RunnerLocationFix) => void;
 }
 
 const patchErrand = (errands: Errand[], id: string, patch: Partial<Errand>): Errand[] => errands.map((e) => (e.id === id ? { ...e, ...patch } : e));
@@ -58,6 +66,11 @@ export const useErrandsStore = create<ErrandsState>()((set) => ({
   updateProof: (id, patch) =>
     set((s) => ({
       proofByErrand: { ...s.proofByErrand, [id]: { ...(s.proofByErrand[id] ?? emptyProof()), ...patch } },
+    })),
+  runnerLocationByErrand: {},
+  setRunnerLocation: (id, fix) =>
+    set((s) => ({
+      runnerLocationByErrand: { ...s.runnerLocationByErrand, [id]: fix },
     })),
 }));
 

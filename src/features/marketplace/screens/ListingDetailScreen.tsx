@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Minus, Plus } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
 import { theme } from '@/theme';
@@ -9,7 +9,8 @@ import { fetchListing } from '../marketplace.api';
 import { useCartStore } from '../cart.store';
 import { formatNaira, labelForCategory, priceLabelForListing } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
-import type { MarketplaceListing } from '../marketplace.types';
+import { listingImages, type MarketplaceListing } from '../marketplace.types';
+import { ListingPhotoGallery } from '../components/ListingPhotoGallery';
 import { ServiceBookingCta } from '@/features/services-community/components/ServiceBookingCta';
 
 export const ListingDetailScreen: React.FC = () => {
@@ -80,15 +81,9 @@ export const ListingDetailScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        {listing.image ? (
-          <Image source={{ uri: listing.image }} style={styles.image} resizeMode='cover' />
-        ) : (
-          <View style={[styles.image, styles.imagePlaceholder]}>
-            <Text variant='small' color={theme.colors.text.tertiary}>
-              No photo
-            </Text>
-          </View>
-        )}
+        <View style={styles.image}>
+          <ListingPhotoGallery images={listingImages(listing)} height={240} />
+        </View>
         <Text variant='h2' style={styles.name}>
           {listing.name}
         </Text>
@@ -162,14 +157,7 @@ const styles = StyleSheet.create({
   },
   image: {
     width: '100%',
-    height: 240,
-    borderRadius: 12,
     marginBottom: 8,
-  },
-  imagePlaceholder: {
-    backgroundColor: theme.colors.background.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   name: {
     marginTop: 4,

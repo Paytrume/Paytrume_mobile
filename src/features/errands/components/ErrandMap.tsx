@@ -1,8 +1,10 @@
 import Constants from 'expo-constants';
+import { LocateFixed, RefreshCw } from 'lucide-react-native';
 import React, { useEffect, useRef } from 'react';
 import { Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT, PROVIDER_GOOGLE, type Region } from 'react-native-maps';
 import { Text } from '@/components/typography/Text';
+import { getCurrentPosition } from '@/services/location';
 import { theme } from '@/theme';
 import { errandTypeLabel, PILOT_AREA_CENTER } from '../errands.config';
 import type { Errand } from '../errands.types';
@@ -47,10 +49,16 @@ const nativeMapAvailable = Platform.OS !== 'android' || Boolean(googleMapsApiKey
 export const ErrandMap: React.FC<{
   errands: Errand[];
   selectedId: string | null;
-  onSelect: (id: string) => void;
+  onSelect: (id: string | null) => void;
   onOpen: (id: string) => void;
   height?: number;
-}> = ({ errands, selectedId, onSelect, onOpen, height = 260 }) => {
+  /** Show the floating map controls (refresh + recenter). Default on. */
+  controls?: boolean;
+  /** Rounded corners (cards) vs square full-bleed edges. Default on. */
+  rounded?: boolean;
+  /** Extra work for the refresh button (the view refit always runs). */
+  onRefresh?: () => void;
+}> = ({ errands, selectedId, onSelect, onOpen, height = 260, controls = true, rounded = true, onRefresh }) => {
   const mapRef = useRef<MapView>(null);
 
   useEffect(() => {
@@ -69,9 +77,44 @@ export const ErrandMap: React.FC<{
     longitudeDelta: 0.09,
   };
 
+  // Map controls, modelled on the MOWA map's floating round buttons
+  // but in Paytrume colours (Anthony, 2026-12-21): they sit at the
+  // BOTTOM RIGHT of the map, refresh above my-location, exactly as
+  // on MOWA. Refresh refits the view so every open errand pin is in
+  // frame. My-location centres on the phone's real GPS position
+  // (expo-location, wired 2026-12-21) and clears the selection; only
+  // when permission is denied or GPS is unavailable does it fall back
+  // to the default pilot-area view. There are no zoom buttons: zoom
+  // is pinch-only.
+  const handleRefresh = () => {
+    onRefresh?.();
+    if (errands.length > 1) {
+      mapRef.current?.fitToCoordinates(
+        errands.map((e) => e.coordinate),
+        { edgePadding: { top: 60, right: 60, bottom: 60, left: 60 }, animated: true },
+      );
+    } else if (errands.length === 1) {
+      mapRef.current?.animateToRegion({ ...errands[0].coordinate, latitudeDelta: 0.03, longitudeDelta: 0.03 }, 400);
+    } else {
+      mapRef.current?.animateToRegion(initialRegion, 400);
+    }
+  };
+
+  const handleRecenter = async () => {
+    onSelect(null);
+    const me = await getCurrentPosition();
+    if (me) {
+      mapRef.current?.animateToRegion({ ...me, latitudeDelta: 0.03, longitudeDelta: 0.03 }, 400);
+    } else {
+      // Permission denied or no GPS fix: the pilot-area fallback, so
+      // the button always lands somewhere sensible and never fails.
+      mapRef.current?.animateToRegion(initialRegion, 400);
+    }
+  };
+
   if (!nativeMapAvailable) {
     return (
-      <View style={[styles.wrap, styles.fallback, { height }]}>
+      <View style={[styles.wrap, styles.fallback, { height }, !rounded && styles.wrapSquare]}>
         <Text variant='small' color={theme.colors.text.secondary}>
           Map view is not available on Android yet — the errands are listed here instead.
         </Text>
@@ -106,12 +149,15 @@ export const ErrandMap: React.FC<{
   }
 
   return (
-    <View style={[styles.wrap, { height }]}>
+    <View style={[styles.wrap, { height }, !rounded && styles.wrapSquare]}>
       <MapView
         ref={mapRef}
         style={styles.map}
         provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : PROVIDER_DEFAULT}
         initialRegion={initialRegion}
+        zoomControlEnabled={false}
+        zoomEnabled
+        showsUserLocation
       >
         {errands.map((errand) => (
           <Marker
@@ -125,6 +171,27 @@ export const ErrandMap: React.FC<{
           />
         ))}
       </MapView>
+
+      {controls && (
+        <>
+          {/* Open-count chip, top left of the map. */}
+          <View style={styles.countChip} pointerEvents='none'>
+            <Text variant='small' color={theme.colors.white} style={styles.countChipText}>
+              {errands.length} open
+            </Text>
+          </View>
+          {/* Refresh + my-location, round buttons at the bottom
+              right of the map, refresh on top (MOWA's stack). */}
+          <View style={styles.controls}>
+            <TouchableOpacity style={styles.controlButton} activeOpacity={0.8} onPress={handleRefresh} accessibilityRole='button' accessibilityLabel='Refresh map — show all open errands'>
+              <RefreshCw size={22} color={theme.colors.primaryDark} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.controlButton} activeOpacity={0.8} onPress={() => void handleRecenter()} accessibilityRole='button' accessibilityLabel='My location — centre the map on my position, or the pilot area when location is off'>
+              <LocateFixed size={22} color={theme.colors.primaryDark} />
+            </TouchableOpacity>
+          </View>
+        </>
+      )}
     </View>
   );
 };
@@ -133,6 +200,9 @@ const styles = StyleSheet.create({
   wrap: {
     borderRadius: 12,
     overflow: 'hidden',
+  },
+  wrapSquare: {
+    borderRadius: 0,
   },
   map: { flex: 1 },
   fallback: {
@@ -166,4 +236,40 @@ const styles = StyleSheet.create({
   },
   fallbackText: { flex: 1, gap: 2 },
   fallbackOpen: { fontWeight: '700' },
+  countChip: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    backgroundColor: theme.colors.primary,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 5,
+  },
+  countChipText: { fontWeight: '700' },
+  controls: {
+    position: 'absolute',
+    bottom: 12,
+    right: 12,
+    gap: 10,
+  },
+  controlButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: theme.colors.border.light,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    elevation: 6,
+  },
 });

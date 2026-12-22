@@ -1,7 +1,9 @@
-import { Tabs } from 'expo-router';
+import { Tabs, useRootNavigationState, useRouter, useSegments } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { ListTodo, User, LayoutDashboard, Clock3, Store, Wrench } from 'lucide-react-native';
+import { ListTodo, Clock3, LayoutDashboard, Store, Wrench } from 'lucide-react-native';
 import { FloatingActionButton } from '../../components/ui/FloatingActionButton';
+import { getLastSection, isLandingSection, setLastSection } from '../../features/navigation/last-section';
 import { theme } from '../../theme';
 // Moe must NOT be imported statically: MoeHost -> useMoeAudio ->
 // expo-audio evaluates requireNativeModule('ExpoAudio') (and expo-asset)
@@ -14,9 +16,45 @@ const { MOE } = require('../../features/moe/config');
 const MoeHost = MOE.enabled ? require('../../features/moe/MoeHost').MoeHost : null;
 
 export default function TabsLayout() {
+  const router = useRouter();
+  const segments = useSegments();
+  const rootNavigationState = useRootNavigationState();
+  const landingApplied = useRef(false);
+
+  // Remembered landing (Anthony, 2026-12-21): once per tabs mount,
+  // if the user last left off in Shop, Services or Errands, open
+  // there instead of the Dashboard. First run (nothing stored) stays
+  // on the Dashboard.
+  useEffect(() => {
+    if (landingApplied.current || !rootNavigationState?.key) return;
+    landingApplied.current = true;
+    let cancelled = false;
+    (async () => {
+      const last = await getLastSection();
+      if (!cancelled && last) {
+        router.replace(`/(tabs)/${last}`);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rootNavigationState?.key]);
+
+  // Track the last activity section visited so the next open lands
+  // there. Only Shop, Services and Errands count; Dashboard, History
+  // and Profile visits leave the remembered section untouched.
+  const currentTab = segments[segments.length - 1];
+  useEffect(() => {
+    if (isLandingSection(currentTab)) {
+      void setLastSection(currentTab);
+    }
+  }, [currentTab]);
+
   return (
     <View style={{ flex: 1 }}>
       <Tabs
+        initialRouteName='index'
         screenOptions={{
           headerShown: false,
           tabBarStyle: styles.tabBar,
@@ -26,13 +64,10 @@ export default function TabsLayout() {
           tabBarShowLabel: true,
         }}
       >
-        <Tabs.Screen
-          name='index'
-          options={{
-            title: 'Dashboard',
-            tabBarIcon: ({ color, size }) => <LayoutDashboard size={size} color={color} />,
-          }}
-        />
+        {/* Bottom bar (Anthony, 2026-12-21), left to right: Shop,
+            Services, Dashboard in the centre, Errands, History.
+            Profile is out of the bar — it lives in the top-right
+            three-line menu (see components/ui/AppMenu). */}
         <Tabs.Screen
           name='marketplace'
           options={{
@@ -41,6 +76,13 @@ export default function TabsLayout() {
           }}
         />
         <Tabs.Screen name='services' options={{ title: 'Services', tabBarIcon: ({ color, size }) => <Wrench size={size} color={color} /> }} />
+        <Tabs.Screen
+          name='index'
+          options={{
+            title: 'Dashboard',
+            tabBarIcon: ({ color, size }) => <LayoutDashboard size={size} color={color} />,
+          }}
+        />
         <Tabs.Screen
           name='errands'
           options={{
@@ -55,13 +97,9 @@ export default function TabsLayout() {
             tabBarIcon: ({ color, size }) => <Clock3 size={size} color={color} />,
           }}
         />
-        <Tabs.Screen
-          name='profile'
-          options={{
-            title: 'Profile',
-            tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
-          }}
-        />
+        {/* Profile: route kept (the top-right menu and in-app links
+            still navigate here), hidden from the bottom bar. */}
+        <Tabs.Screen name='profile' options={{ href: null }} />
       </Tabs>
 
       {/* FAB only shows within tabs layout */}

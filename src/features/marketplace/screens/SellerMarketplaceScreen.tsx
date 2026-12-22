@@ -1,11 +1,11 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { theme } from '@/theme';
-import { createListing, createStore, deleteListing, fetchMyListings, fetchMyStore, updateListing } from '../marketplace.api';
+import { createStore, deleteListing, fetchMyListings, fetchMyStore, updateListing } from '../marketplace.api';
 import { OrderStatusBadge } from '../components/OrderStatusBadge';
 import { formatNaira, labelForCategory, priceLabelForListing, selectableIndustries } from '../marketplace.config';
 import { useMarketplaceStore } from '../marketplace.store';
@@ -76,6 +76,7 @@ const CategoryPicker: React.FC<{
 };
 
 export const SellerMarketplaceScreen: React.FC = () => {
+  const router = useRouter();
   const { config, sellerOrders, loadConfig, loadSellerOrders, doSellerAction, doRetryMowaGig } = useMarketplaceStore();
   const [store, setStore] = useState<MarketplaceStore | null>(null);
   const [listings, setListings] = useState<MarketplaceListing[]>([]);
@@ -91,15 +92,6 @@ export const SellerMarketplaceScreen: React.FC = () => {
   const [storeLng, setStoreLng] = useState('');
   const [storeCac, setStoreCac] = useState('');
   const [isCreatingStore, setIsCreatingStore] = useState(false);
-
-  // Create-listing form
-  const [itemName, setItemName] = useState('');
-  const [itemPrice, setItemPrice] = useState('');
-  const [itemCategory, setItemCategory] = useState<MarketplaceCategoryId>('food');
-  const [itemPrep, setItemPrep] = useState('');
-  const [itemImage, setItemImage] = useState('');
-  const [itemDescription, setItemDescription] = useState('');
-  const [isCreatingListing, setIsCreatingListing] = useState(false);
 
   const refresh = useCallback(async () => {
     loadConfig();
@@ -153,37 +145,6 @@ export const SellerMarketplaceScreen: React.FC = () => {
       Alert.alert('Could not create store', error instanceof Error ? error.message : 'Please try again.');
     } finally {
       setIsCreatingStore(false);
-    }
-  };
-
-  const handleCreateListing = async () => {
-    if (!store) return;
-    const price = Number(itemPrice.replace(/[^0-9.]/g, ''));
-    if (!itemName.trim() || !price || price <= 0) {
-      Alert.alert('Item details needed', 'Give the item a name and a price in naira.');
-      return;
-    }
-    setIsCreatingListing(true);
-    try {
-      const created = await createListing({
-        store_id: store._id,
-        name: itemName.trim(),
-        description: itemDescription.trim() || undefined,
-        price,
-        image: itemImage.trim() || undefined,
-        category: itemCategory,
-        prep_time_minutes: itemPrep ? Number(itemPrep) : undefined,
-      });
-      setListings((prev) => [created, ...prev]);
-      setItemName('');
-      setItemPrice('');
-      setItemPrep('');
-      setItemImage('');
-      setItemDescription('');
-    } catch (error) {
-      Alert.alert('Could not add item', error instanceof Error ? error.message : 'Please try again.');
-    } finally {
-      setIsCreatingListing(false);
     }
   };
 
@@ -395,13 +356,11 @@ export const SellerMarketplaceScreen: React.FC = () => {
             <Text variant='body' style={styles.addTitle}>
               Add an item
             </Text>
-            <Input label='Item name' value={itemName} onChangeText={setItemName} placeholder='e.g. Jollof rice with chicken' />
-            <Input label='Price (₦)' value={itemPrice} onChangeText={setItemPrice} placeholder='e.g. 4500' keyboardType='numeric' />
-            <CategoryPicker config={config} value={itemCategory} onChange={setItemCategory} />
-            <Input label='Preparation time (minutes)' value={itemPrep} onChangeText={setItemPrep} placeholder='e.g. 30' keyboardType='numeric' />
-            <Input label='Photo URL' value={itemImage} onChangeText={setItemImage} placeholder='https://...' autoCapitalize='none' />
-            <Input label='Description' value={itemDescription} onChangeText={setItemDescription} placeholder='What is in it, portion size, etc.' />
-            <Button title={isCreatingListing ? 'Adding...' : 'Add item'} onPress={handleCreateListing} loading={isCreatingListing} disabled={isCreatingListing} />
+            <Text variant='small' color={theme.colors.text.secondary} style={styles.bodyText}>
+              New listings are created in the listing form, where every item needs at least five photos so buyers can see it from every angle.
+            </Text>
+            <Button title='Add a product' onPress={() => router.push({ pathname: '/create-listing', params: { kind: 'product' } })} />
+            <Button title='Add a service' onPress={() => router.push({ pathname: '/create-listing', params: { kind: 'service' } })} />
           </View>
         </>
       )}

@@ -3,6 +3,7 @@ import { Package, Search, ShoppingCart, Store as StoreIcon } from 'lucide-react-
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
+import { AppMenuButton } from '@/components/ui/AppMenu';
 import { theme } from '@/theme';
 import { useCartStore } from '../cart.store';
 import { ListingCard } from '../components/ListingCard';
@@ -95,6 +96,7 @@ export const MarketplaceHomeScreen: React.FC = () => {
             </View>
           )}
         </TouchableOpacity></MoeTarget>
+        <AppMenuButton />
       </View>
 
       <View style={styles.quickLinks}>

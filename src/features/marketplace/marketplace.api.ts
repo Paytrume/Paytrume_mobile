@@ -161,6 +161,13 @@ export const createListing = async (payload: {
   /** Required above zero unless price_model is 'quote' (then omit). */
   price?: number;
   image?: string;
+  /**
+   * The full photo set (at least MIN_LISTING_PHOTOS — enforced in the
+   * listing form). Sent alongside `image` (the first photo, kept for
+   * the backend's existing single-image field). The backend does not
+   * store `images` yet — see the note on MarketplaceListing.images.
+   */
+  images?: string[];
   category: MarketplaceListing['category'];
   prep_time_minutes?: number;
   /** Services only: free-text availability. */
@@ -176,7 +183,7 @@ export const createListing = async (payload: {
 
 export const updateListing = async (
   listingId: string,
-  payload: Partial<{ name: string; description: string; price: number; price_model: 'fixed' | 'hourly' | 'quote'; image: string; category: MarketplaceListing['category']; prep_time_minutes: number; availability_note: string; available: boolean }>,
+  payload: Partial<{ name: string; description: string; price: number; price_model: 'fixed' | 'hourly' | 'quote'; image: string; images: string[]; category: MarketplaceListing['category']; prep_time_minutes: number; availability_note: string; available: boolean }>,
 ): Promise<MarketplaceListing> => {
   try {
     const response = await api.put(`/marketplace/listings/${listingId}`, payload);

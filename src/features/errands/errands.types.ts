@@ -133,6 +133,22 @@ export interface ErrandProof {
   completionNote: string;
 }
 
+/**
+ * One live-location fix from the runner's phone while an errand is
+ * running (2026-12-21). Recorded by runner-tracking.ts — see its
+ * header for the scope rule: fixes exist only while the errand is in
+ * the `running` state, never before, never after, never in the
+ * background.
+ */
+export interface RunnerLocationFix {
+  latitude: number;
+  longitude: number;
+  /** GPS accuracy in metres when the phone reports it. */
+  accuracyM: number | null;
+  /** Epoch milliseconds when the fix was taken. */
+  updatedAt: number;
+}
+
 export const emptyProof = (): ErrandProof => ({
   receiptCaptured: false,
   actualGoodsSpendNaira: null,

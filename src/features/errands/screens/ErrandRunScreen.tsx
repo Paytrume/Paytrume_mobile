@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
@@ -8,6 +8,7 @@ import { formatNaira } from '../../marketplace/marketplace.config';
 import { theme } from '@/theme';
 import { useErrandsStore, useSelectedErrand } from '../errands.store';
 import { emptyProof } from '../errands.types';
+import { startRunnerTracking } from '../runner-tracking';
 import { cardStyle, ChecklistItem, InfoRow, PhotoSlotGrid, VideoSlot } from '../components/ErrandUi';
 
 /**
@@ -48,6 +49,38 @@ export const ErrandRunScreen: React.FC = () => {
       startErrand(errand.id);
     }
   }, [errand, startErrand]);
+
+  // Live runner tracking (2026-12-21, modelled on MOWA's live-gig
+  // rule): while this errand is running, the phone's GPS is watched
+  // and the latest fix kept on record for the errand (see
+  // runner-tracking.ts). If location is denied or unavailable, the
+  // errand PAUSES — the warning below shows and the errand cannot be
+  // marked done — until location is back, exactly like MOWA's gig
+  // pause. Tracking stops the moment the errand leaves `running`:
+  // the cleanup removes the watch, and nothing is collected before
+  // the errand starts, after it ends, or in the background.
+  const [locationOff, setLocationOff] = useState(false);
+  const [locationRetry, setLocationRetry] = useState(0);
+  const runningErrandId = errand && errand.status === 'running' ? errand.id : null;
+  useEffect(() => {
+    if (!runningErrandId) return;
+    let cancelled = false;
+    let subscription: { remove: () => void } | null = null;
+    void startRunnerTracking(runningErrandId, () => {
+      if (!cancelled) setLocationOff(true);
+    }).then((sub) => {
+      if (cancelled) {
+        sub?.remove();
+        return;
+      }
+      subscription = sub;
+      if (sub) setLocationOff(false);
+    });
+    return () => {
+      cancelled = true;
+      subscription?.remove();
+    };
+  }, [runningErrandId, locationRetry]);
 
   if (!errand) {
     return (
@@ -94,6 +127,20 @@ export const ErrandRunScreen: React.FC = () => {
         Run window: {errand.runWindowHours} hours, set by the requester. Capture the proof as you go — the errand cannot be marked done
         without it.
       </Text>
+
+      {locationOff && errand.status === 'running' && (
+        <View style={cardStyle}>
+          <Text variant='h3' style={styles.cardTitle}>
+            This errand is paused — location is off
+          </Text>
+          <Text variant='body' color={theme.colors.text.secondary}>
+            While you run an errand, Paytrume follows your location so the person who posted it can see it is on its way. Turn location
+            on and allow Paytrume to use it, then tap below. The errand resumes when location is back — and location is only collected
+            while the errand is running.
+          </Text>
+          <Button title='Turn location on' onPress={() => setLocationRetry((n) => n + 1)} style={styles.emptyButton} />
+        </View>
+      )}
 
       {errand.type === 'shopping' && (
         <View style={cardStyle}>
@@ -222,10 +269,15 @@ export const ErrandRunScreen: React.FC = () => {
         {errand.type === 'inspection' && <ChecklistItem label='Notes answer every requester question' done={notesDone} />}
       </View>
 
-      <Button title='Mark errand done' onPress={handleDone} disabled={!proofComplete} />
+      <Button title='Mark errand done' onPress={handleDone} disabled={!proofComplete || locationOff} />
       {!proofComplete && (
         <Text variant='small' color={theme.colors.text.tertiary} style={styles.caption}>
           No proof, no completion — finish the checklist above first.
+        </Text>
+      )}
+      {proofComplete && locationOff && (
+        <Text variant='small' color={theme.colors.text.tertiary} style={styles.caption}>
+          This errand is paused while location is off — turn location back on to finish it.
         </Text>
       )}
     </ScrollView>
