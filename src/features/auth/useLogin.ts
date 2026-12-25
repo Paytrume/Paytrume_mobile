@@ -10,6 +10,10 @@ export const useLogin = () => {
   const router = useRouter();
   const { loginSeller, loading } = useAuthStore();
   const [displayError, setDisplayError] = useState<string | null>(null);
+  // "Keep me signed in" (Anthony, 2026-12-25): on by default, so the
+  // session persists on the device the way MOWA's does; unchecking it
+  // makes this sign-in memory-only.
+  const [keepSignedIn, setKeepSignedIn] = useState(true);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -29,6 +33,7 @@ export const useLogin = () => {
         email: data.email,
         password: data.password,
         trusted: false,
+        keep_signed_in: keepSignedIn,
       });
 
       // On success, navigate to tabs
@@ -64,5 +69,7 @@ export const useLogin = () => {
     onSubmit,
     isLoading: loading,
     error: displayError,
+    keepSignedIn,
+    setKeepSignedIn,
   };
 };

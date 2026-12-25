@@ -1,6 +1,8 @@
 import { useStripeTerminal } from '@stripe/stripe-terminal-react-native';
+import { isAxiosError } from 'axios';
 import { useCallback, useRef, useState } from 'react';
 import { Platform } from 'react-native';
+import { getApiErrorMessage } from '@/utils/api-error';
 import { createTapToPayPaymentIntent, TapToPayNotConfiguredError } from './tap-to-pay.api';
 import type { TapToPayPhase } from './tap-to-pay.types';
 
@@ -42,10 +44,11 @@ export const useTapToPay = (): UseTapToPay => {
       setErrorMessage('Tap to Pay is not configured on the server yet.');
       return;
     }
-    const message =
-      (error as { message?: string })?.message ||
-      (error as { error?: { message?: string } })?.error?.message ||
-      'Something went wrong with the card reader.';
+    const message = isAxiosError(error)
+      ? getApiErrorMessage(error, 'Something went wrong with the card reader.')
+      : (error as { message?: string })?.message ||
+        (error as { error?: { message?: string } })?.error?.message ||
+        'Something went wrong with the card reader.';
     setErrorMessage(message);
     setPhase(fallbackPhase);
   }, []);

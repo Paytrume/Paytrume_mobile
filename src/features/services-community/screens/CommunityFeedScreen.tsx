@@ -4,6 +4,7 @@ import { Alert, ScrollView, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
 import { theme } from '@/theme';
+import { getApiErrorMessage } from '@/utils/api-error';
 import { page, PostCard, StateView, useLoad } from '../components/Shared';
 import { fetchCommunityFeed, fetchServicesConfig, setPostLiked } from '../services-community.api';
 import { communityOpen, visiblePosts } from '../services-community.helpers';
@@ -29,7 +30,7 @@ export const CommunityFeedScreen: React.FC = () => {
     try {
       const result = await setPostLiked(postId, liked);
       load.setData({ config, posts: posts.map((p) => (p.id === postId ? { ...p, ...result } : p)) });
-    } catch { Alert.alert('Could not update like', 'Please try again.'); }
+    } catch (error) { Alert.alert('Could not update like', getApiErrorMessage(error, 'Please try again.')); }
   };
 
   return (

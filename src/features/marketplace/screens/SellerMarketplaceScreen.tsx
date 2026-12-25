@@ -1,4 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
+import { Check, ChevronDown, ChevronRight, Plus } from 'lucide-react-native';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
@@ -21,56 +22,88 @@ const NEXT_ACTION: Partial<Record<MarketplaceOrder['status'], { action: SellerOr
 };
 
 /**
- * Two-step category picker driven by the server catalogue tree
- * (config.category_tree): pick an industry, then one of its
- * launch-enabled types. Disabled branches never appear — the server
- * only sends them as catalogue information, and it rejects them on
- * write as well.
+ * Expandable multi-select category picker driven by the server
+ * catalogue tree (config.category_tree) — Anthony, 2026-12-25.
+ *
+ * The old picker forced exactly one category: pick an industry and
+ * its first type was auto-assigned, with no way to add the others.
+ * Now every industry is an expandable section and the seller adds
+ * every type that matches what they sell, across as many industries
+ * as apply. The first added type is the store's main category (the
+ * backend's single `category` field today); the full selection rides
+ * along as `categories` so nothing the seller picked is dropped.
+ * Disabled branches never appear — the server only sends them as
+ * catalogue information, and it rejects them on write as well.
  */
 const CategoryPicker: React.FC<{
   config: MarketplaceConfig;
-  value: MarketplaceCategoryId;
-  onChange: (id: MarketplaceCategoryId) => void;
-}> = ({ config, value, onChange }) => {
+  values: MarketplaceCategoryId[];
+  onChange: (ids: MarketplaceCategoryId[]) => void;
+}> = ({ config, values, onChange }) => {
   const industries = selectableIndustries(config);
-  const [industryId, setIndustryId] = useState<string | undefined>(
-    () => industries.find((i) => i.types.some((t) => t.id === value))?.id ?? industries[0]?.id,
-  );
-  const activeIndustry = industries.find((i) => i.id === industryId) ?? industries[0];
-  if (!activeIndustry) return null;
+  const [expandedIds, setExpandedIds] = useState<string[]>(() => {
+    const withSelection = industries.filter((i) => i.types.some((t) => values.includes(t.id))).map((i) => i.id);
+    return withSelection.length > 0 ? withSelection : industries[0] ? [industries[0].id] : [];
+  });
+
+  const toggleIndustry = (id: string) => setExpandedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const toggleType = (id: MarketplaceCategoryId) => onChange(values.includes(id) ? values.filter((x) => x !== id) : [...values, id]);
+
+  if (industries.length === 0) return null;
   return (
     <>
       <Text variant='small' color={theme.colors.text.tertiary} style={styles.fieldLabel}>
-        Industry
+        Industries & categories
       </Text>
-      <View style={styles.chipsRow}>
-        {industries.map((industry) => (
-          <TouchableOpacity
-            key={industry.id}
-            style={[styles.chip, activeIndustry.id === industry.id && styles.chipActive]}
-            onPress={() => {
-              setIndustryId(industry.id);
-              if (!industry.types.some((t) => t.id === value)) onChange(industry.types[0].id);
-            }}
-          >
-            <Text variant='small' color={activeIndustry.id === industry.id ? '#fff' : theme.colors.text.primary} style={styles.chipText}>
-              {industry.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-      <Text variant='small' color={theme.colors.text.tertiary} style={styles.fieldLabel}>
-        Category type
+      <Text variant='small' color={theme.colors.text.secondary}>
+        Expand an industry and add every category that matches what you sell. You can add categories from more than one industry.
       </Text>
-      <View style={styles.chipsRow}>
-        {activeIndustry.types.map((type) => (
-          <TouchableOpacity key={type.id} style={[styles.chip, value === type.id && styles.chipActive]} onPress={() => onChange(type.id)}>
-            <Text variant='small' color={value === type.id ? '#fff' : theme.colors.text.primary} style={styles.chipText}>
-              {type.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      {industries.map((industry) => {
+        const isOpen = expandedIds.includes(industry.id);
+        const addedHere = industry.types.filter((t) => values.includes(t.id)).length;
+        return (
+          <View key={industry.id} style={styles.industryBlock}>
+            <TouchableOpacity style={styles.industryHeader} onPress={() => toggleIndustry(industry.id)} accessibilityRole='button' accessibilityState={{ expanded: isOpen }}>
+              <Text variant='body' style={styles.industryLabel}>
+                {industry.label}
+              </Text>
+              {addedHere > 0 && (
+                <Text variant='small' color={theme.colors.primary} style={styles.chipText}>
+                  {addedHere} added
+                </Text>
+              )}
+              {isOpen ? <ChevronDown size={18} color={theme.colors.text.secondary} /> : <ChevronRight size={18} color={theme.colors.text.secondary} />}
+            </TouchableOpacity>
+            {isOpen && (
+              <View style={styles.chipsRow}>
+                {industry.types.map((type) => {
+                  const selected = values.includes(type.id);
+                  return (
+                    <TouchableOpacity
+                      key={type.id}
+                      style={[styles.chip, styles.chipToggle, selected && styles.chipActive]}
+                      onPress={() => toggleType(type.id)}
+                      accessibilityRole='checkbox'
+                      accessibilityState={{ checked: selected }}
+                    >
+                      {selected ? <Check size={14} color='#fff' /> : <Plus size={14} color={theme.colors.text.primary} />}
+                      <Text variant='small' color={selected ? '#fff' : theme.colors.text.primary} style={styles.chipText}>
+                        {type.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        );
+      })}
+      {values.length > 0 && (
+        <Text variant='small' color={theme.colors.text.tertiary}>
+          Main category: {labelForCategory(config, values[0])}
+          {values.length > 1 ? ` · plus ${values.length - 1} more` : ''}
+        </Text>
+      )}
     </>
   );
 };
@@ -85,7 +118,7 @@ export const SellerMarketplaceScreen: React.FC = () => {
 
   // Create-store form
   const [storeName, setStoreName] = useState('');
-  const [storeCategory, setStoreCategory] = useState<MarketplaceCategoryId>('food');
+  const [storeCategories, setStoreCategories] = useState<MarketplaceCategoryId[]>(['food']);
   const [storeDescription, setStoreDescription] = useState('');
   const [storeStreet, setStoreStreet] = useState('');
   const [storeLat, setStoreLat] = useState('');
@@ -123,6 +156,10 @@ export const SellerMarketplaceScreen: React.FC = () => {
       Alert.alert('Store name needed', 'Give your store a name buyers will recognise.');
       return;
     }
+    if (storeCategories.length === 0) {
+      Alert.alert('Choose a category', 'Add at least one category that matches what you sell.');
+      return;
+    }
     setIsCreatingStore(true);
     try {
       const latitude = Number(storeLat);
@@ -131,7 +168,8 @@ export const SellerMarketplaceScreen: React.FC = () => {
       const created = await createStore({
         store_name: storeName.trim(),
         description: storeDescription.trim() || undefined,
-        category: storeCategory,
+        category: storeCategories[0],
+        categories: storeCategories,
         streetAddress: storeStreet.trim() || undefined,
         city: config.city,
         state: 'Lagos',
@@ -234,7 +272,7 @@ export const SellerMarketplaceScreen: React.FC = () => {
             List your items on the Paytrume marketplace. You never prepare an order on a promise — you are only notified after the buyer has paid into escrow.
           </Text>
           <Input label='Store name' value={storeName} onChangeText={setStoreName} placeholder='e.g. Mama Nkechi Kitchen' />
-          <CategoryPicker config={config} value={storeCategory} onChange={setStoreCategory} />
+          <CategoryPicker config={config} values={storeCategories} onChange={setStoreCategories} />
           <Input label='What do you sell?' value={storeDescription} onChangeText={setStoreDescription} placeholder='Short description of your store' />
           <Input label='Store address' value={storeStreet} onChangeText={setStoreStreet} placeholder={`Street, area, ${config.city}`} />
           <Text variant='small' color={theme.colors.text.tertiary}>
@@ -412,6 +450,24 @@ const styles = StyleSheet.create({
   chipActive: {
     backgroundColor: theme.colors.primary,
     borderColor: theme.colors.primary,
+  },
+  chipToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  industryBlock: {
+    gap: 8,
+  },
+  industryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  industryLabel: {
+    flex: 1,
+    fontWeight: '700',
   },
   chipText: {
     fontWeight: '600',

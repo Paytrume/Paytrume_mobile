@@ -5,6 +5,7 @@ import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { theme } from '@/theme';
+import { getApiErrorMessage } from '@/utils/api-error';
 import { page, PostCard, ReportButton, StateView, useLoad } from '../components/Shared';
 import { addPostComment, fetchCommunityPost, fetchPostComments, setBlocked, setFollowing, setPostLiked } from '../services-community.api';
 import { containsContactDetails, CONTACT_WARNING } from '../services-community.helpers';
@@ -20,7 +21,7 @@ export const PostDetailScreen: React.FC = () => {
   const { post, comments } = load.state.data;
   const act = async (fn: () => Promise<void>, fail: string) => {
     setBusy(true);
-    try { await fn(); } catch { Alert.alert(fail, 'Please try again.'); } finally { setBusy(false); }
+    try { await fn(); } catch (error) { Alert.alert(fail, getApiErrorMessage(error, 'Please try again.')); } finally { setBusy(false); }
   };
 
   return (

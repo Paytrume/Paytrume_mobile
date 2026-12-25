@@ -1,6 +1,6 @@
 import { Tabs, useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { Pressable, View, StyleSheet } from 'react-native';
 import { ListTodo, Clock3, LayoutDashboard, Store, Wrench } from 'lucide-react-native';
 import { FloatingActionButton } from '../../components/ui/FloatingActionButton';
 import { getLastSection, isLandingSection, setLastSection } from '../../features/navigation/last-section';
@@ -14,6 +14,38 @@ import { theme } from '../../theme';
 const { MOE } = require('../../features/moe/config');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const MoeHost = MOE.enabled ? require('../../features/moe/MoeHost').MoeHost : null;
+
+/**
+ * Bottom-bar button with the approved highlight (Anthony, 2026-12-25):
+ * the active tab is a filled deep-orange pill with a white icon and
+ * label, exactly as in the approved home-screen preview; inactive
+ * tabs stay plain grey on the bar. The tint colours in screenOptions
+ * pair with this — white when focused, grey when not.
+ */
+const PillTabBarButton: React.FC<{
+  children?: React.ReactNode;
+  onPress?: ((event: any) => void) | null;
+  onLongPress?: ((event: any) => void) | null;
+  testID?: string;
+  accessibilityLabel?: string;
+  accessibilityState?: { selected?: boolean; disabled?: boolean };
+  style?: any;
+}> = ({ children, onPress, onLongPress, testID, accessibilityLabel, accessibilityState, style }) => {
+  const focused = accessibilityState?.selected;
+  return (
+    <Pressable
+      onPress={onPress ?? undefined}
+      onLongPress={onLongPress ?? undefined}
+      testID={testID}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole='button'
+      accessibilityState={accessibilityState}
+      style={[style, styles.tabButton, focused && styles.tabButtonActive]}
+    >
+      {children}
+    </Pressable>
+  );
+};
 
 export default function TabsLayout() {
   const router = useRouter();
@@ -58,10 +90,14 @@ export default function TabsLayout() {
         screenOptions={{
           headerShown: false,
           tabBarStyle: styles.tabBar,
-          tabBarActiveTintColor: theme.colors.primary,
+          // Paired with PillTabBarButton: the focused tab's icon and
+          // label are white on the filled deep-orange pill; inactive
+          // tabs are grey.
+          tabBarActiveTintColor: theme.colors.white,
           tabBarInactiveTintColor: theme.colors.text.tertiary,
           tabBarLabelStyle: styles.tabBarLabel,
           tabBarShowLabel: true,
+          tabBarButton: (props) => <PillTabBarButton {...props} />,
         }}
       >
         {/* Bottom bar (Anthony, 2026-12-21), left to right: Shop,
@@ -125,5 +161,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     marginTop: 4,
+  },
+  tabButton: {
+    borderRadius: 999,
+    marginHorizontal: 3,
+    paddingVertical: 5,
+  },
+  tabButtonActive: {
+    backgroundColor: theme.colors.primary,
   },
 });

@@ -1,5 +1,6 @@
 import { usePayout } from '@/hooks/use-payout';
 import { theme } from '@/theme';
+import { getApiErrorMessage } from '@/utils/api-error';
 import { ChevronDown } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Modal, SafeAreaView, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
@@ -68,8 +69,8 @@ export const AddBankModal: React.FC<AddBankModalProps> = ({ visible, onClose, on
     try {
       await resolveAccount(selectedBank.code, accountNumber);
       setShowResolveModal(true);
-    } catch {
-      Alert.alert('Error', 'Failed to resolve account. Please check the details and try again.');
+    } catch (error) {
+      Alert.alert('Error', getApiErrorMessage(error, 'Failed to resolve account. Please check the details and try again.'));
     } finally {
       setIsResolving(false);
     }

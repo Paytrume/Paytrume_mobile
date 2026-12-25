@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { PhotoUploader } from '@/components/ui/PhotoUploader';
 import { theme } from '@/theme';
 import { uploadImageToCloudinary } from '@/utils/cloudinary';
+import { getApiErrorMessage } from '@/utils/api-error';
 import { page, StateView, useLoad } from '../components/Shared';
 import { createCommunityPost, fetchServicesConfig } from '../services-community.api';
 import { communityOpen, containsContactDetails, CONTACT_WARNING } from '../services-community.helpers';
@@ -43,8 +44,8 @@ export const CreatePostScreen: React.FC = () => {
       const post = await createCommunityPost({ craft, text: text.trim() || undefined, media });
       Alert.alert('Posted', post.status === 'visible' ? 'Your work is live in the community.' : 'Your post was received.');
       router.replace('/community');
-    } catch {
-      Alert.alert('Could not post', 'The upload or post did not finish. Nothing was published — please try again.');
+    } catch (error) {
+      Alert.alert('Could not post', getApiErrorMessage(error, 'The upload or post did not finish. Nothing was published — please try again.'));
     } finally { setBusy(false); }
   };
 

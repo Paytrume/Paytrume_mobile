@@ -6,6 +6,7 @@ import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { theme } from '@/theme';
+import { getApiErrorMessage } from '@/utils/api-error';
 import { useCartStore } from '../cart.store';
 import { checkoutDisplayTotals, deliveryPricingChanged, deliveryPricingLabel, deliveryPricingNote } from '../delivery-pricing';
 import { quoteDeliveryFee } from '../marketplace.api';
@@ -104,8 +105,8 @@ export const CartScreen: React.FC = () => {
           delivery_longitude: parsedCoords?.longitude,
           goods_total: goods,
         });
-      } catch {
-        Alert.alert('Delivery pricing not confirmed', 'The server could not confirm the delivery fee, so checkout has not proceeded. Please try again shortly.');
+      } catch (error) {
+        Alert.alert('Delivery pricing not confirmed', getApiErrorMessage(error, 'The server could not confirm the delivery fee, so checkout has not proceeded. Please try again shortly.'));
         return;
       }
       setQuote(freshQuote);

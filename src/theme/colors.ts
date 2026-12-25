@@ -1,21 +1,26 @@
 export const colors = {
-  // Primary Colors
-  primary: '#D4672B', // Orange/Brown primary color
-  primaryLight: '#E38B5C', // Lighter shade for hover/states
-  primaryDark: '#B34A1A', // Darker shade for active states
+  // Primary Colors — one deep Paytrume orange everywhere (Anthony,
+  // 2026-12-25): the deep shade of the Dashboard tab pill and the
+  // Escrow Balance card (#B34A1A, formerly primaryDark) is now THE
+  // primary; the old burnt orange #D4672B remains only as the light
+  // tint, and primaryDark is a deeper shade for pressed/selected
+  // states.
+  primary: '#B34A1A', // Deep Paytrume orange — the one primary
+  primaryLight: '#D4672B', // Lighter tint (the former primary)
+  primaryDark: '#8C3A13', // Deeper shade for pressed/selected states
 
   // Primary with opacities
   primaryWithOpacity: {
-    '10': 'rgba(212, 103, 43, 0.1)',
-    '15': 'rgba(212, 103, 43, 0.15)', // 15% opacity for your button
-    '20': 'rgba(212, 103, 43, 0.2)',
-    '30': 'rgba(212, 103, 43, 0.3)',
-    '40': 'rgba(212, 103, 43, 0.4)',
-    '50': 'rgba(212, 103, 43, 0.5)',
-    '60': 'rgba(212, 103, 43, 0.6)',
-    '70': 'rgba(212, 103, 43, 0.7)',
-    '80': 'rgba(212, 103, 43, 0.8)',
-    '90': 'rgba(212, 103, 43, 0.9)',
+    '10': 'rgba(179, 74, 26, 0.1)',
+    '15': 'rgba(179, 74, 26, 0.15)', // 15% opacity for your button
+    '20': 'rgba(179, 74, 26, 0.2)',
+    '30': 'rgba(179, 74, 26, 0.3)',
+    '40': 'rgba(179, 74, 26, 0.4)',
+    '50': 'rgba(179, 74, 26, 0.5)',
+    '60': 'rgba(179, 74, 26, 0.6)',
+    '70': 'rgba(179, 74, 26, 0.7)',
+    '80': 'rgba(179, 74, 26, 0.8)',
+    '90': 'rgba(179, 74, 26, 0.9)',
   },
 
   // Grayscale - Light to Dark
@@ -45,19 +50,19 @@ export const colors = {
     tertiary: '#6B6B6B',
     disabled: '#A6A6A6',
     inverse: '#FFFFFF',
-    link: '#D4672B',
+    link: '#B34A1A',
   },
 
   border: {
     light: '#E6E6E6',
     medium: '#D9D9D9',
     dark: '#A6A6A6',
-    focus: '#D4672B',
+    focus: '#B34A1A',
   },
 
   // UI States
   state: {
-    active: '#D4672B',
+    active: '#B34A1A',
     inactive: '#E6E6E6',
     disabled: '#F2F2F2',
     error: '#DC2626',
@@ -66,16 +71,16 @@ export const colors = {
     info: '#3B82F6',
 
     activeWithOpacity: {
-      '10': 'rgba(212, 103, 43, 0.1)',
-      '15': 'rgba(212, 103, 43, 0.15)',
-      '20': 'rgba(212, 103, 43, 0.2)',
-      '30': 'rgba(212, 103, 43, 0.3)',
-      '40': 'rgba(212, 103, 43, 0.4)',
-      '50': 'rgba(212, 103, 43, 0.5)',
-      '60': 'rgba(212, 103, 43, 0.6)',
-      '70': 'rgba(212, 103, 43, 0.7)',
-      '80': 'rgba(212, 103, 43, 0.8)',
-      '90': 'rgba(212, 103, 43, 0.9)',
+      '10': 'rgba(179, 74, 26, 0.1)',
+      '15': 'rgba(179, 74, 26, 0.15)',
+      '20': 'rgba(179, 74, 26, 0.2)',
+      '30': 'rgba(179, 74, 26, 0.3)',
+      '40': 'rgba(179, 74, 26, 0.4)',
+      '50': 'rgba(179, 74, 26, 0.5)',
+      '60': 'rgba(179, 74, 26, 0.6)',
+      '70': 'rgba(179, 74, 26, 0.7)',
+      '80': 'rgba(179, 74, 26, 0.8)',
+      '90': 'rgba(179, 74, 26, 0.9)',
     },
 
     inactiveWithOpacity: {
@@ -159,8 +164,8 @@ export const colors = {
 
   // Button specific colors
   button: {
-    primary: '#D4672B',
-    primaryPressed: '#B34A1A',
+    primary: '#B34A1A',
+    primaryPressed: '#8C3A13',
     primaryDisabled: '#F2F2F2',
     secondary: 'transparent',
     secondaryBorder: '#D9D9D9',
@@ -168,7 +173,7 @@ export const colors = {
     textSecondary: '#090814',
 
     // Button with opacity
-    primaryWithOpacity15: 'rgba(212, 103, 43, 0.5)',
+    primaryWithOpacity15: 'rgba(179, 74, 26, 0.5)',
   },
 
   // Specific mappings from your list
@@ -181,8 +186,8 @@ export const colors = {
     f2f2f2: '#F2F2F2',
     black: '#000000',
     darkGray: '#2A2A2A',
-    primary: '#D4672B',
-    primary15: 'rgba(212, 103, 43, 0.15)', // Direct 15% opacity
+    primary: '#B34A1A',
+    primary15: 'rgba(179, 74, 26, 0.15)', // Direct 15% opacity
   },
 };
 

@@ -1,5 +1,6 @@
 import { usePayout } from '@/hooks/use-payout';
 import { theme } from '@/theme';
+import { getApiErrorMessage } from '@/utils/api-error';
 import { truncateString } from '../../../utils/string';
 import { Plus, Trash2 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
@@ -27,8 +28,8 @@ export const PaymentMethodsScreen: React.FC = () => {
           try {
             await deletePayoutDestination(bankId);
             Alert.alert('Success', 'Bank account deleted successfully');
-          } catch {
-            Alert.alert('Error', 'Failed to delete bank account');
+          } catch (error) {
+            Alert.alert('Error', getApiErrorMessage(error, 'Failed to delete bank account'));
           }
         },
       },

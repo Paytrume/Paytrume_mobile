@@ -1,5 +1,6 @@
 import axios from 'axios';
 import Constants from 'expo-constants';
+import { getApiErrorMessage } from './api-error';
 
 /**
  * Cloudinary configuration.
@@ -104,7 +105,9 @@ export const uploadImageToCloudinary = async (imageUri: string, onProgress?: (pr
   } catch (error) {
     console.error('❌ Cloudinary upload error:', error);
 
-    let errorMessage = 'Failed to upload image to Cloudinary';
+    // The reason, never the raw axios text (Anthony, 2026-12-25):
+    // Cloudinary's own message when it sends one, else a plain reason.
+    let errorMessage = 'The photo could not be uploaded. Please check your connection and try again.';
 
     if (axios.isAxiosError(error)) {
       console.error('❌ Axios error details:', {
@@ -112,9 +115,9 @@ export const uploadImageToCloudinary = async (imageUri: string, onProgress?: (pr
         data: error.response?.data,
         message: error.message,
       });
-      errorMessage = error.response?.data?.error?.message || error.message || errorMessage;
+      errorMessage = getApiErrorMessage(error, errorMessage);
     } else if (error instanceof Error) {
-      errorMessage = error.message;
+      errorMessage = getApiErrorMessage(error, errorMessage);
     }
 
     console.error('❌ Final error message:', errorMessage);

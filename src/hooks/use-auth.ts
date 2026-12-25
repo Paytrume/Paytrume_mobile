@@ -1,21 +1,22 @@
 // hooks/use-auth.ts
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
+import { useAuthStore } from '../store/auth.store';
 
+/**
+ * Root auth gate, backed by the real auth store (this replaces the
+ * old mock that always reported a signed-in user). On mount it
+ * hydrates the store from the device: when the last sign-in chose
+ * "keep me signed in", the persisted session is restored and the app
+ * opens signed in; otherwise the app starts at the sign-in screens.
+ */
 export const useAuth = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const token = useAuthStore((s) => s.token);
+  const isHydrated = useAuthStore((s) => s.isHydrated);
+  const hydrate = useAuthStore((s) => s.hydrate);
 
   useEffect(() => {
-    // Check auth status
-    const checkAuth = async () => {
-      // Your auth check logic
-    //   const user = await getUser();
-      const user = 'mockUser'; // Mock user for demonstration
-      setIsAuthenticated(!!user);
-      setIsLoading(false);
-    };
-    checkAuth();
-  }, []);
+    void hydrate();
+  }, [hydrate]);
 
-  return { isAuthenticated, isLoading };
+  return { isAuthenticated: !!token, isLoading: !isHydrated };
 };

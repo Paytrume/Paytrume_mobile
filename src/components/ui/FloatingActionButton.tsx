@@ -18,7 +18,11 @@ export const FloatingActionButton = () => {
 const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
-    bottom: 30, // Position above the tab bar
+    // Raised clear of the bottom bar (Anthony, 2026-12-25): the bar
+    // is 70 tall, and at bottom: 30 the button sat over its right end
+    // and obstructed the History tab. bottom: 88 puts the whole
+    // button above the bar with visible space between them.
+    bottom: 88,
     right: 16,
     width: 64,
     height: 64,

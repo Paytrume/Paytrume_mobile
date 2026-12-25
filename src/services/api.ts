@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { humanizeApiError } from '../utils/api-error';
 import { removeStorageItems } from '../utils/storage';
 import { setupApiLogger } from './logger';
 
@@ -20,6 +21,13 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     console.log('API error:', error);
+    // Every error shows its reason (Anthony, 2026-12-25): rewrite the
+    // axios error's message to the server's own message — or a
+    // plain-language reason when the server sent none — before any
+    // screen can display it. Only the message changes; response,
+    // status and code stay intact for the checks below and in the
+    // auth store (MFA challenge, timeout and network detection).
+    humanizeApiError(error);
     // A 401 from the login endpoint itself is not a session expiry: when
     // the account has MFA enabled it is the two-factor challenge
     // (data.mfa_required). Never wipe the session for it.

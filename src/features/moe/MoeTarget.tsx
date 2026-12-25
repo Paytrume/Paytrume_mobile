@@ -34,7 +34,7 @@ export function MoeTarget({ id, onTap, style, children }:
     });
   }, [id, hasTap]));
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  return <View style={[style, lit && { borderWidth: 3, borderColor: '#D4672B', borderRadius: 12 }]}>{children}</View>;
+  return <View style={[style, lit && { borderWidth: 3, borderColor: '#B34A1A', borderRadius: 12 }]}>{children}</View>;
 }
 
 /** Focus-scoped rows + scroll for a list screen; flag off registers nothing.

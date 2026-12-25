@@ -4,13 +4,15 @@ import { ActivityIndicator, Alert, Image, Linking, Modal, StyleSheet, TextInput,
 import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
 import { theme } from '@/theme';
+import { getApiErrorMessage } from '@/utils/api-error';
 import { reportContent, ServicesNotConfiguredError } from '../services-community.api';
 import { certificateBadgeLabels, foundingBadgeLabel, isSafeServerLink, moderationNote } from '../services-community.helpers';
 import type { CommunityPost, PublicCertificate, ServiceProvider } from '../services-community.types';
 
 /**
- * Paytrume colors via existing tokens: primary #D4672B, primaryLight
- * #E38B5C, primaryDark #B34A1A, background.modal #F6F2EE (warm page),
+ * Paytrume colors via existing tokens: primary #B34A1A (the one deep
+ * orange, Anthony 2026-12-25), primaryLight #D4672B, primaryDark
+ * #8C3A13, background.modal #F6F2EE (warm page),
  * text.primary #090814. No new palette, no emoji icons (Lucide, as in the app).
  */
 export const page = StyleSheet.create({
@@ -34,7 +36,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]): { state: Load
     setState({ kind: 'loading' });
     fn()
       .then((data) => active && setState({ kind: 'ready', data }))
-      .catch((e) => active && setState(e instanceof ServicesNotConfiguredError ? { kind: 'not-configured' } : { kind: 'error', message: 'Something went wrong loading this. Please try again.' }));
+      .catch((e) => active && setState(e instanceof ServicesNotConfiguredError ? { kind: 'not-configured' } : { kind: 'error', message: getApiErrorMessage(e, 'Something went wrong loading this. Please try again.') }));
     return () => {
       active = false;
     };
@@ -104,7 +106,7 @@ export const ReportButton: React.FC<{ targetType: 'post' | 'comment' | 'user'; t
       await reportContent({ target_kind: targetType, target_id: targetId, reason: reason.trim() });
       setOpen(false); setReason('');
       Alert.alert('Report sent', 'Thank you. Paytrume will review it.');
-    } catch { Alert.alert('Could not send report', 'Please try again.'); } finally { setBusy(false); }
+    } catch (error) { Alert.alert('Could not send report', getApiErrorMessage(error, 'Please try again.')); } finally { setBusy(false); }
   };
   return (
     <>

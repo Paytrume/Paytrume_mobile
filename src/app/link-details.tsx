@@ -3,6 +3,7 @@ import { confirmProduct, resendPaymentLink, shipProduct } from '@/services/api';
 import { useAuthStore } from '@/store/auth.store';
 import { useProductsStore } from '@/store/products.store';
 import { formatDateTime2 } from '@/utils/string';
+import { getApiErrorMessage } from '@/utils/api-error';
 import * as Clipboard from 'expo-clipboard';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, CircleCheck, Copy, Mail, Trash2 } from 'lucide-react-native';
@@ -52,8 +53,8 @@ export default function LinkDetailsScreen() {
             // API call to delete link
             await removeProduct(parsedLink._id);
             Alert.alert('Deleted', 'Link has been deleted');
-          } catch {
-            Alert.alert('Error', 'Failed to delete product');
+          } catch (error) {
+            Alert.alert('Error', getApiErrorMessage(error, 'Failed to delete product'));
           }
         },
       },

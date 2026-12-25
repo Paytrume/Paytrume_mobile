@@ -5,6 +5,7 @@ import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { theme } from '@/theme';
+import { getApiErrorMessage } from '@/utils/api-error';
 import { page, StateView, useLoad } from '../components/Shared';
 import { createBooking, fetchOfferingByListing, fetchProvider, fetchServicesConfig } from '../services-community.api';
 import { BOOKING_NOT_OPEN_COPY, bookingGate, containsContactDetails, CONTACT_WARNING, formatNaira, hourlyBookingCheck, offeringPriceLabel, validHourlyCapNaira } from '../services-community.helpers';
@@ -62,8 +63,8 @@ export const BookingCreateScreen: React.FC = () => {
         estimated_hours: offering.price_model === 'hourly' ? parsedHours : undefined,
       });
       router.replace({ pathname: '/services-booking', params: { id: booking.id } });
-    } catch {
-      Alert.alert('Could not create booking', 'Nothing was charged. Please check the details and try again.');
+    } catch (error) {
+      Alert.alert('Could not create booking', getApiErrorMessage(error, 'Nothing was charged. Please check the details and try again.'));
     } finally { setBusy(false); }
   };
 

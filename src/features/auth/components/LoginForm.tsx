@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { Check } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { Controller } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -12,7 +13,7 @@ import { useLogin } from '../useLogin';
 
 export const LoginForm: React.FC = () => {
   const router = useRouter();
-  const { form, onSubmit, isLoading, error } = useLogin();
+  const { form, onSubmit, isLoading, error, keepSignedIn, setKeepSignedIn } = useLogin();
   const [passwordVisible, setPasswordVisible] = useState(false);
 
   const {
@@ -80,11 +81,30 @@ export const LoginForm: React.FC = () => {
             )}
           />
 
-          <TouchableOpacity onPress={handleForgotPasswordPress} style={styles.forgotPasswordLink}>
-            <Text variant='small' color={theme.colors.primary}>
-              Forgot password?
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.optionsRow}>
+            {/* Keep me signed in (Anthony, 2026-12-25): the session
+                persists on this device and the app reopens signed
+                in. Unchecked, the sign-in lasts only while the app
+                stays open. */}
+            <TouchableOpacity
+              onPress={() => setKeepSignedIn(!keepSignedIn)}
+              style={styles.keepSignedInRow}
+              accessibilityRole='checkbox'
+              accessibilityState={{ checked: keepSignedIn }}
+              accessibilityLabel='Keep me signed in'
+            >
+              <View style={[styles.checkbox, keepSignedIn && styles.checkboxChecked]}>{keepSignedIn && <Check size={14} color='#FFFFFF' />}</View>
+              <Text variant='small' color={theme.colors.text.secondary}>
+                Keep me signed in
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={handleForgotPasswordPress} style={styles.forgotPasswordLink}>
+              <Text variant='small' color={theme.colors.primary}>
+                Forgot password?
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.buttonContainer}>
@@ -135,10 +155,32 @@ const styles = StyleSheet.create({
   formContainer: {
     marginBottom: 32,
   },
-  forgotPasswordLink: {
-    alignSelf: 'flex-end',
-    paddingVertical: 8,
+  optionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: -8,
+  },
+  keepSignedInRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 8,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: theme.colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxChecked: {
+    backgroundColor: theme.colors.primary,
+  },
+  forgotPasswordLink: {
+    paddingVertical: 8,
   },
   buttonContainer: {
     marginBottom: 24,

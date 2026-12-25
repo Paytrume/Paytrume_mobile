@@ -5,6 +5,7 @@ import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { theme } from '@/theme';
+import { getApiErrorMessage } from '@/utils/api-error';
 import { page, StateView, useLoad } from '../components/Shared';
 import {
   acceptQuote, cancelBooking, customerConfirmFinal, customerConfirmStage, declineQuote, disputeBooking,
@@ -32,7 +33,7 @@ export const BookingDetailScreen: React.FC = () => {
   const b: ServiceBooking = load.state.data;
   const run = async (fn: () => Promise<ServiceBooking>, fail: string) => {
     setBusy(true);
-    try { load.setData(await fn()); } catch { Alert.alert(fail, 'Nothing was changed. Please try again.'); } finally { setBusy(false); }
+    try { load.setData(await fn()); } catch (error) { Alert.alert(fail, getApiErrorMessage(error, 'Nothing was changed. Please try again.')); } finally { setBusy(false); }
   };
   const parsedStages = stages.map((s) => ({ title: s.title, amount_naira: Number(s.amount) }));
   const quoteTotal = quoteTotalNaira(parsedStages);

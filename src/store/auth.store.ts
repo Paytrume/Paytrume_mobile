@@ -7,6 +7,12 @@ import { getStorageItem, removeStorageItems, setStorageItem } from '../utils/sto
 const TOKEN_KEY = 'paytrume.auth_token';
 const USER_KEY = 'paytrume.auth_user';
 const PROFILE_KEY = 'paytrume.auth_profile';
+// "Keep me signed in" (Anthony, 2026-12-25): the user's choice from
+// the sign-in screen. 'true' = the session is persisted on the device
+// (SecureStore, the same way MOWA persists its session) and restored
+// on the next open; 'false' = the session lives in memory only and
+// nothing is left on the device when the app closes.
+const KEEP_SIGNED_IN_KEY = 'paytrume.auth_keep_signed_in';
 
 interface SellerSignupData {
   first_name: string;
@@ -22,6 +28,11 @@ interface SellerLoginData {
   trusted?: boolean;
   /** Authenticator-app TOTP or recovery code, when MFA is enabled. */
   mfa_code?: string;
+  /**
+   * Client-only: the "keep me signed in" choice. Never sent to the
+   * server — loginSeller strips it out of the API payload.
+   */
+  keep_signed_in?: boolean;
 }
 
 export interface SellerProfile {
@@ -74,9 +85,11 @@ interface AuthState {
   loading: boolean;
   error: SignupError;
   isHydrated: boolean;
+  /** Whether the current session is persisted on the device. */
+  keepSignedIn: boolean;
   /** Credentials held while the login MFA challenge is outstanding. */
-  pendingMfa: { email: string; password: string } | null;
-  setPendingMfa: (pending: { email: string; password: string } | null) => void;
+  pendingMfa: { email: string; password: string; keep_signed_in?: boolean } | null;
+  setPendingMfa: (pending: { email: string; password: string; keep_signed_in?: boolean } | null) => void;
   setUser: (user: string | null) => void;
   signupSeller: (data: SellerSignupData) => Promise<void>;
   loginSeller: (data: SellerLoginData) => Promise<void>;
@@ -95,23 +108,33 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   loading: false,
   error: null,
   isHydrated: false,
+  keepSignedIn: true,
 
   pendingMfa: null,
   setPendingMfa: (pending) => set({ pendingMfa: pending }),
 
   setUser: (user) => set({ user }),
 
-  // Load token, user, and profile from storage
+  // Load token, user, and profile from storage — but only when the
+  // last sign-in chose "keep me signed in". If it did not, any
+  // persisted credentials are wiped and the app starts signed out.
   hydrate: async () => {
     try {
+      const keepFlag = await getStorageItem(KEEP_SIGNED_IN_KEY);
+      if (keepFlag === 'false') {
+        await removeStorageItems([TOKEN_KEY, USER_KEY, PROFILE_KEY]);
+        set({ isHydrated: true, keepSignedIn: false });
+        return;
+      }
+
       const [token, user, profileJson] = await Promise.all([getStorageItem(TOKEN_KEY), getStorageItem(USER_KEY), getStorageItem(PROFILE_KEY)]);
 
       const profile = profileJson ? JSON.parse(profileJson) : null;
 
       if (token) {
-        set({ token, user, profile, isHydrated: true });
+        set({ token, user, profile, isHydrated: true, keepSignedIn: true });
       } else {
-        set({ isHydrated: true });
+        set({ isHydrated: true, keepSignedIn: true });
       }
     } catch (error) {
       console.error('Failed to hydrate auth store:', error);
@@ -128,12 +151,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const token = response.data;
         const user = `${data.first_name} ${data.last_name}`;
 
-        // Save to storage
-        await Promise.all([setStorageItem(TOKEN_KEY, token), setStorageItem(USER_KEY, user)]);
+        // A fresh account stays signed in on this device (the
+        // sign-in screen's "keep me signed in" governs later logins).
+        await Promise.all([setStorageItem(TOKEN_KEY, token), setStorageItem(USER_KEY, user), setStorageItem(KEEP_SIGNED_IN_KEY, 'true')]);
 
         set({
           token,
           user,
+          keepSignedIn: true,
           loading: false,
         });
       } else {
@@ -191,17 +216,29 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   // Login seller function
   loginSeller: async (data: SellerLoginData) => {
     set({ loading: true, error: null });
+    // The keep-signed-in choice is client-only: strip it before the
+    // credentials go to the server.
+    const { keep_signed_in, ...credentials } = data;
+    const keepSignedIn = keep_signed_in ?? true;
     try {
-      const response = await loginSellerAPI(data);
+      const response = await loginSellerAPI(credentials);
 
       if (response.success) {
         const token = response.data;
 
-        // Save to storage
-        await setStorageItem(TOKEN_KEY, token);
+        // Persist the choice, then persist the session itself only
+        // when the user asked to stay signed in; otherwise clear any
+        // stored credentials so the session is memory-only.
+        await setStorageItem(KEEP_SIGNED_IN_KEY, keepSignedIn ? 'true' : 'false');
+        if (keepSignedIn) {
+          await setStorageItem(TOKEN_KEY, token);
+        } else {
+          await removeStorageItems([TOKEN_KEY, USER_KEY, PROFILE_KEY]);
+        }
 
         set({
           token,
+          keepSignedIn,
           pendingMfa: null,
           loading: false,
         });
@@ -229,7 +266,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // and signal the login flow with a coded error.
       if (error?.response?.data?.data?.mfa_required) {
         set({
-          pendingMfa: { email: data.email, password: data.password },
+          pendingMfa: { email: data.email, password: data.password, keep_signed_in: keepSignedIn },
           loading: false,
           error: null,
         });
@@ -283,8 +320,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const profile = response.data;
         const user = `${profile.first_name} ${profile.last_name}`;
 
-        // Save profile to storage
-        await Promise.all([setStorageItem(USER_KEY, user), setStorageItem(PROFILE_KEY, JSON.stringify(profile))]);
+        // Save profile to storage — only for a kept session; a
+        // memory-only session leaves nothing on the device.
+        if (get().keepSignedIn) {
+          await Promise.all([setStorageItem(USER_KEY, user), setStorageItem(PROFILE_KEY, JSON.stringify(profile))]);
+        }
 
         set({
           profile,
@@ -307,8 +347,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const profile = response.data;
         const user = `${profile.first_name} ${profile.last_name}`;
 
-        // Save updated profile to storage
-        await Promise.all([setStorageItem(USER_KEY, user), setStorageItem(PROFILE_KEY, JSON.stringify(profile))]);
+        // Save updated profile to storage (kept sessions only)
+        if (get().keepSignedIn) {
+          await Promise.all([setStorageItem(USER_KEY, user), setStorageItem(PROFILE_KEY, JSON.stringify(profile))]);
+        }
 
         set({
           profile,
@@ -330,15 +372,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return data === profile?.email;
   },
 
-  // Clear token, user, and profile from both store and storage
+  // Clear token, user, profile and the keep-signed-in choice from
+  // both store and storage
   logout: async () => {
     try {
-      await removeStorageItems([TOKEN_KEY, USER_KEY, PROFILE_KEY]);
+      await removeStorageItems([TOKEN_KEY, USER_KEY, PROFILE_KEY, KEEP_SIGNED_IN_KEY]);
       set({
         token: null,
         user: null,
         profile: null,
         pendingMfa: null,
+        keepSignedIn: true,
         error: null,
         loading: false,
       });

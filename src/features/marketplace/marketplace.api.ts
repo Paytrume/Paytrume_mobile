@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios';
 import { api } from '@/services/api';
 import { DEFAULT_MARKETPLACE_CONFIG } from './marketplace.config';
-import type { DeliveryFeeQuote, MarketplaceConfig, MarketplaceListing, MarketplaceOrder, MarketplaceStore } from './marketplace.types';
+import type { DeliveryFeeQuote, MarketplaceCategoryId, MarketplaceConfig, MarketplaceListing, MarketplaceOrder, MarketplaceStore } from './marketplace.types';
 
 /**
  * Backend calls for the marketplace (see the backend change set:
@@ -81,6 +81,14 @@ export const createStore = async (payload: {
   store_name: string;
   description?: string;
   category: MarketplaceStore['category'];
+  /**
+   * Every category the seller added at registration (Anthony,
+   * 2026-12-25). The backend's store record carries a single
+   * `category` today — the first entry here, also sent as `category`
+   * above; the full list is sent so the seller's other categories are
+   * on the request the moment the backend stores them.
+   */
+  categories?: MarketplaceCategoryId[];
   streetAddress?: string;
   city?: string;
   state?: string;

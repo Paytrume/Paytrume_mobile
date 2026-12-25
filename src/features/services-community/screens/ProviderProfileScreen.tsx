@@ -4,6 +4,7 @@ import { Alert, Image, ScrollView, View } from 'react-native';
 import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
 import { theme } from '@/theme';
+import { getApiErrorMessage } from '@/utils/api-error';
 import { humanizeId, page, PostCard, ReportButton, StateView, TrustBadges, useLoad } from '../components/Shared';
 import { fetchCommunityFeed, fetchProvider, fetchServicesConfig, setBlocked, setFollowing } from '../services-community.api';
 import { BOOKING_NOT_OPEN_COPY, bookingGate, communityOpen, offeringPriceLabel, sortOfferingsQuoteFirst, validHourlyCapNaira, visiblePosts } from '../services-community.helpers';
@@ -25,7 +26,7 @@ export const ProviderProfileScreen: React.FC = () => {
   const gate = bookingGate(config);
   const act = async (fn: () => Promise<void>, fail: string) => {
     setBusy(true);
-    try { await fn(); load.reload(); } catch { Alert.alert(fail, 'Please try again.'); } finally { setBusy(false); }
+    try { await fn(); load.reload(); } catch (error) { Alert.alert(fail, getApiErrorMessage(error, 'Please try again.')); } finally { setBusy(false); }
   };
 
   return (

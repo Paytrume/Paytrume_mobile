@@ -5,6 +5,7 @@ import { Text } from '@/components/typography/Text';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { theme } from '@/theme';
+import { getApiErrorMessage } from '@/utils/api-error';
 import { page, StateView, useLoad } from '../components/Shared';
 import { fetchConversation, fetchConversations, sendMessage } from '../services-community.api';
 import { containsContactDetails, CONTACT_WARNING } from '../services-community.helpers';
@@ -49,7 +50,7 @@ export const MessagesScreen: React.FC = () => {
         if (containsContactDetails(body)) return Alert.alert('Keep contact in app', CONTACT_WARNING);
         setBusy(true);
         try { await sendMessage(user_id, body.trim()); setBody(''); load.reload(); }
-        catch { Alert.alert('Could not send', 'Please try again.'); } finally { setBusy(false); }
+        catch (error) { Alert.alert('Could not send', getApiErrorMessage(error, 'Please try again.')); } finally { setBusy(false); }
       }} />
     </ScrollView>
   );
