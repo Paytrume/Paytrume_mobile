@@ -19,7 +19,9 @@ import { cardStyle, ErrandStatusChip, SubscriptionGate } from '../components/Err
  * Layout (Anthony, 2026-12-21; expansion approved 2026-12-25): the
  * map fills the whole screen under the action row — the same visual
  * weight the MOWA map carries — with the working buttons (refresh,
- * my-location) floating at its bottom right and no zoom buttons
+ * my-location) floating at its left side, vertically centred (moved
+ * from the bottom right on 2026-12-25, where the floating plus
+ * button overlapped them) and no zoom buttons
  * (pinch zooms). Across the top sits the action row: Open Errands,
  * Post an Errand (the create action, prominent in the middle), and
  * Subscription.

@@ -17,10 +17,22 @@ const MoeHost = MOE.enabled ? require('../../features/moe/MoeHost').MoeHost : nu
 
 /**
  * Bottom-bar button with the approved highlight (Anthony, 2026-12-25):
- * the active tab is a filled deep-orange pill with a white icon and
- * label, exactly as in the approved home-screen preview; inactive
- * tabs stay plain grey on the bar. The tint colours in screenOptions
- * pair with this — white when focused, grey when not.
+ * the active tab is a filled Paytrume-orange pill (colors.primary)
+ * with a white icon and label, exactly as in the approved home-screen
+ * preview; inactive tabs stay plain grey on the bar. The tint colours
+ * in screenOptions pair with this — white when focused, grey when not.
+ *
+ * Why the pill rendered WHITE in build 25 (diagnosed 2026-12-25):
+ * Expo Router 56 ships its own fork of React Navigation's bottom
+ * tabs, and its BottomTabItem hands a custom tabBarButton the
+ * focused state as the 'aria-selected' prop — it does NOT pass
+ * accessibilityState.selected, which is what this button originally
+ * read. Focused was therefore always undefined, the orange pill
+ * style never applied, and the active tab showed only its white
+ * tinted icon and label against the white bar: a blank tab. The
+ * button now reads 'aria-selected' first (the accessibility label
+ * likewise arrives as 'aria-label'), keeping accessibilityState as
+ * a fallback.
  */
 const PillTabBarButton: React.FC<{
   children?: React.ReactNode;
@@ -28,18 +40,21 @@ const PillTabBarButton: React.FC<{
   onLongPress?: ((event: any) => void) | null;
   testID?: string;
   accessibilityLabel?: string;
+  'aria-label'?: string;
   accessibilityState?: { selected?: boolean; disabled?: boolean };
+  'aria-selected'?: boolean;
   style?: any;
-}> = ({ children, onPress, onLongPress, testID, accessibilityLabel, accessibilityState, style }) => {
-  const focused = accessibilityState?.selected;
+}> = (props) => {
+  const { children, onPress, onLongPress, testID, style } = props;
+  const focused = props['aria-selected'] ?? props.accessibilityState?.selected ?? false;
   return (
     <Pressable
       onPress={onPress ?? undefined}
       onLongPress={onLongPress ?? undefined}
       testID={testID}
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={props.accessibilityLabel ?? props['aria-label']}
       accessibilityRole='button'
-      accessibilityState={accessibilityState}
+      accessibilityState={{ selected: focused }}
       style={[style, styles.tabButton, focused && styles.tabButtonActive]}
     >
       {children}
@@ -91,7 +106,7 @@ export default function TabsLayout() {
           headerShown: false,
           tabBarStyle: styles.tabBar,
           // Paired with PillTabBarButton: the focused tab's icon and
-          // label are white on the filled deep-orange pill; inactive
+          // label are white on the filled Paytrume-orange pill; inactive
           // tabs are grey.
           tabBarActiveTintColor: theme.colors.white,
           tabBarInactiveTintColor: theme.colors.text.tertiary,

@@ -78,9 +78,14 @@ export const ErrandMap: React.FC<{
   };
 
   // Map controls, modelled on the MOWA map's floating round buttons
-  // but in Paytrume colours (Anthony, 2026-12-21): they sit at the
-  // BOTTOM RIGHT of the map, refresh above my-location, exactly as
-  // on MOWA. Refresh refits the view so every open errand pin is in
+  // but in Paytrume colours: refresh above my-location, stacked
+  // vertically. They originally sat at the bottom right, as on MOWA,
+  // but on the Errands browse screen the floating plus button lives
+  // at the bottom right and overlapped them (Anthony's build 25
+  // phone check, 2026-12-25), so they moved to the LEFT side,
+  // vertically centred — clear of the open-count chip at the top
+  // left and of the Apple Maps legal label at the bottom left.
+  // Refresh refits the view so every open errand pin is in
   // frame. My-location centres on the phone's real GPS position
   // (expo-location, wired 2026-12-21) and clears the selection; only
   // when permission is denied or GPS is unavailable does it fall back
@@ -180,9 +185,14 @@ export const ErrandMap: React.FC<{
               {errands.length} open
             </Text>
           </View>
-          {/* Refresh + my-location, round buttons at the bottom
-              right of the map, refresh on top (MOWA's stack). */}
-          <View style={styles.controls}>
+          {/* Refresh + my-location, round buttons stacked on the
+              LEFT side of the map, vertically centred, refresh on
+              top — moved from the bottom right, where the floating
+              plus button overlapped them (Anthony, 2026-12-25). The
+              container spans the map's full height to centre the
+              stack; box-none keeps it from blocking map pans
+              outside the buttons themselves. */}
+          <View style={styles.controls} pointerEvents='box-none'>
             <TouchableOpacity style={styles.controlButton} activeOpacity={0.8} onPress={handleRefresh} accessibilityRole='button' accessibilityLabel='Refresh map — show all open errands'>
               <RefreshCw size={22} color={theme.colors.primaryDark} />
             </TouchableOpacity>
@@ -253,8 +263,10 @@ const styles = StyleSheet.create({
   countChipText: { fontWeight: '700' },
   controls: {
     position: 'absolute',
-    bottom: 12,
-    right: 12,
+    left: 12,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
     gap: 10,
   },
   controlButton: {

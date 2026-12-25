@@ -1,12 +1,13 @@
 // Moe screens for Paytrume (React Native / Expo style) — staged test build, flag OFF by default.
-// Brand (Anthony 2026-12-07; deepened 2026-12-25): the one Paytrume
-// orange is the deep shade #B34A1A, light tint #D4672B, dark #8C3A13,
+// Brand (Anthony 2026-12-07; brightened 2026-12-25): the one Paytrume
+// orange is the brighter burnt orange #D4672B, light tint #E38B5C,
+// dark #B34A1A,
 // off-white #F6F2EE, dark text #090814. Green is MOWA, never used here.
 // State comes from ./state-machine.js. Touch always works.
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 
-const C = { primary:'#B34A1A', light:'#D4672B', dark:'#8C3A13', bg:'#F6F2EE', text:'#090814' };
+const C = { primary:'#D4672B', light:'#E38B5C', dark:'#B34A1A', bg:'#F6F2EE', text:'#090814' };
 export type Props = any; // same prop shape as ui/mowa/MoeScreens.tsx, minus theme
 
 const Btn = ({label,onPress,primary}:any) => (

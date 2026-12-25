@@ -10,9 +10,9 @@ import { certificateBadgeLabels, foundingBadgeLabel, isSafeServerLink, moderatio
 import type { CommunityPost, PublicCertificate, ServiceProvider } from '../services-community.types';
 
 /**
- * Paytrume colors via existing tokens: primary #B34A1A (the one deep
- * orange, Anthony 2026-12-25), primaryLight #D4672B, primaryDark
- * #8C3A13, background.modal #F6F2EE (warm page),
+ * Paytrume colors via existing tokens: primary #D4672B (the one bright
+ * orange, Anthony 2026-12-25), primaryLight #E38B5C, primaryDark
+ * #B34A1A, background.modal #F6F2EE (warm page),
  * text.primary #090814. No new palette, no emoji icons (Lucide, as in the app).
  */
 export const page = StyleSheet.create({
